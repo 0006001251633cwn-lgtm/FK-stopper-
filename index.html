@@ -1,0 +1,2936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FK STOPPER & STRIKER | Created by halk725</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap');
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #020617; font-family: 'Noto Sans JP', sans-serif; color: #f8fafc; touch-action: none;
+    }
+    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+    .hud-layer {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between; padding: 8px 12px;
+    }
+    .interactive { pointer-events: auto; }
+    .is-hidden { display: none !important; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .top-cluster { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .glass-pill {
+      background: rgba(10, 18, 36, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px;
+      padding: 4px 9px; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; gap: 5px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5); white-space: nowrap;
+    }
+    .creator-tag {
+      background: linear-gradient(135deg, #d97706, #b45309); color: #fff;
+      font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 9px;
+      padding: 2px 7px; border-radius: 5px; letter-spacing: 0.05em; border: 1px solid rgba(253,224,71,0.45);
+    }
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.45); color: #f8fafc;
+      border-radius: 7px; padding: 4px 8px; font-size: 10px; font-weight: 800; cursor: pointer;
+      transition: all 0.14s ease; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .hud-btn:hover { border-color: #38bdf8; transform: translateY(-1px); }
+    .hud-btn:active { transform: scale(0.96); }
+    .hud-btn.amber { background: linear-gradient(135deg, rgba(180, 83, 9, 0.95), rgba(146, 64, 14, 0.95)); border-color: #fbbf24; }
+    .hud-btn.blue { background: linear-gradient(135deg, rgba(3, 105, 161, 0.95), rgba(30, 58, 138, 0.95)); border-color: #38bdf8; }
+    .hud-btn.purple { background: linear-gradient(135deg, rgba(109, 40, 217, 0.95), rgba(76, 29, 149, 0.95)); border-color: #c4b5fd; }
+    .hud-btn.green { background: linear-gradient(135deg, rgba(5, 150, 105, 0.95), rgba(6, 95, 70, 0.95)); border-color: #6ee7b7; }
+    #speedGunHud {
+      position: fixed; top: 46px; left: 50%; transform: translateX(-50%); z-index: 15; pointer-events: none;
+      background: rgba(2, 6, 23, 0.92); border: 1.5px solid #38bdf8; border-radius: 999px;
+      padding: 3px 16px; display: flex; align-items: baseline; gap: 6px; box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+    }
+    #speedGunVal { font-family: 'Orbitron', sans-serif; font-size: 21px; font-weight: 900; color: #fef08a; }
+    #rightFloatingControls {
+      position: fixed; right: 12px; top: 34%; transform: translateY(-50%);
+      z-index: 20; display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
+    }
+    .float-action-btn {
+      background: rgba(10, 18, 36, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.5); color: #f8fafc;
+      border-radius: 10px; padding: 5px 9px; font-size: 9.5px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65); transition: all 0.15s ease; min-width: 108px;
+    }
+    #rightFloatingControls {
+      position: fixed; right: 12px; top: 50%; transform: translateY(-50%);
+      z-index: 20; display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
+    }
+    .float-action-btn {
+      background: rgba(10, 18, 36, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.5); color: #f8fafc;
+      border-radius: 10px; padding: 6px 10px; font-size: 10px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65); transition: all 0.15s ease; min-width: 118px;
+    }
+    .float-action-btn.active-zone {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.95), rgba(37, 99, 235, 0.95));
+      border-color: #fde047; box-shadow: 0 0 20px rgba(56, 189, 248, 0.85);
+    }
+    .float-action-btn.active-fpv {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.95), rgba(190, 24, 93, 0.95));
+      border-color: #fde047;
+    }
+    .skill-btn-double {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.95), rgba(4, 120, 87, 0.95));
+      border: 1.5px solid #6ee7b7;
+    }
+    .skill-btn-scissors {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(180, 83, 9, 0.95));
+      border: 1.5px solid #fde047;
+    }
+    .zone-bar-wrap { width: 100%; height: 4px; background: rgba(2,6,23,0.85); border-radius: 999px; overflow: hidden; }
+    #zoneEnergyFill { width: 100%; height: 100%; background: linear-gradient(90deg, #38bdf8, #fde047); }
+    #announceWrap {
+      position: fixed; top: 20%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 16; pointer-events: none; text-align: center; width: 92%;
+    }
+    #announceMain {
+      font-family: 'Orbitron', 'Noto Sans JP', sans-serif; font-weight: 900;
+      font-size: clamp(19px, 3.6vw, 34px); text-shadow: 0 4px 18px rgba(0,0,0,0.95);
+      opacity: 0; transform: scale(0.9); transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #announceMain.show { opacity: 1; transform: scale(1); }
+    #announceSub {
+      margin-top: 3px; font-size: clamp(11px, 1.6vw, 13.5px); font-weight: 800; color: #e2e8f0;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.95); opacity: 0; transition: opacity 0.18s ease;
+    }
+    #announceSub.show { opacity: 1; }
+    .bottom-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; width: 100%; }
+    .striker-panel {
+      background: rgba(10, 18, 36, 0.86); backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 11px;
+      padding: 6px 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    /* eFootball-style Left Virtual Stick & Right 4-Button Cluster */
+    #leftControlCluster {
+      display: flex; align-items: flex-end; gap: 10px; pointer-events: auto;
+    }
+    #analogStickZone {
+      position: relative; width: 126px; height: 126px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(15,23,42,0.48) 70%, rgba(2,6,23,0.72) 100%);
+      border: 2px solid rgba(226, 232, 240, 0.32);
+      box-shadow: 0 6px 22px rgba(0,0,0,0.55), inset 0 0 14px rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; cursor: pointer; flex-shrink: 0;
+    }
+    #analogInnerRing {
+      position: absolute; width: 64px; height: 64px; border-radius: 50%;
+      border: 1px dashed rgba(226, 232, 240, 0.28); pointer-events: none;
+    }
+    #analogKnob {
+      position: absolute; width: 54px; height: 54px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f8fafc, #cbd5e1 65%, #94a3b8 100%);
+      border: 2px solid rgba(255,255,255,0.9);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+      transform: translate(0px, 0px); pointer-events: none;
+      transition: background 0.12s ease;
+    }
+    #analogKnob.burst-active {
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 70%, #b45309 100%);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.85);
+    }
+    #fkPositionPanel { display: flex; flex-direction: column; gap: 3px; width: 118px; flex-shrink: 0; }
+    .pos-header { display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; font-weight: 900; color: #a7f3d0; white-space: nowrap; }
+    #miniPitchPad {
+      position: relative; width: 100%; height: 62px;
+      background: repeating-linear-gradient(0deg, #065f46 0px, #065f46 7px, #047857 7px, #047857 14px);
+      border: 1.5px solid rgba(255,255,255,0.75); border-radius: 7px; overflow: hidden; cursor: pointer; touch-action: none;
+    }
+    .pitch-half-line { position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.65); pointer-events: none; }
+    .pitch-center-circle { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; border: 1px solid rgba(255,255,255,0.65); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+    .pitch-pa-box {
+      position: absolute; top: 0; left: 26%; width: 48%; height: 17%;
+      border: 1.5px solid rgba(248, 113, 113, 0.9); border-top: none;
+      background: rgba(239, 68, 68, 0.25); display: flex; align-items: center; justify-content: center;
+      font-size: 6px; font-weight: 900; color: #fecaca; pointer-events: none;
+    }
+    .pitch-own-pa { position: absolute; bottom: 0; left: 26%; width: 48%; height: 17%; border: 1px solid rgba(255,255,255,0.45); border-bottom: none; pointer-events: none; }
+    .pitch-goal-mouth { position: absolute; top: 0; left: 42%; width: 16%; height: 3px; background: #fff; pointer-events: none; }
+    #pitchBallCursor {
+      position: absolute; width: 10px; height: 10px; border-radius: 50%;
+      background: #fff; border: 2px solid #f59e0b; box-shadow: 0 0 8px #fbbf24;
+      transform: translate(-50%, -50%); pointer-events: none; z-index: 3;
+    }
+    #pitchWallBar { position: absolute; width: 13px; height: 3px; background: #38bdf8; border-radius: 2px; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
+    #centerGoalPadWrap { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 168px; margin: 0 auto; flex-shrink: 0; }
+    .pad-title { font-size: 8px; font-weight: 800; color: #93c5fd; display: flex; justify-content: space-between; width: 100%; }
+    #miniGoalPad {
+      position: relative; width: 100%; height: 48px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(6, 78, 59, 0.85));
+      border: 1.5px solid rgba(56, 189, 248, 0.65); border-radius: 6px; cursor: crosshair; overflow: hidden; touch-action: none;
+    }
+    .outer-zone-left, .outer-zone-right {
+      position: absolute; top: 0; bottom: 0; width: 25%;
+      background: repeating-linear-gradient(45deg, rgba(249, 115, 22, 0.14), rgba(249, 115, 22, 0.14) 5px, transparent 5px, transparent 10px);
+      font-size: 6.5px; font-weight: 900; color: rgba(253, 186, 116, 0.85);
+      display: flex; align-items: center; justify-content: center; pointer-events: none;
+    }
+    .outer-zone-left { left: 0; border-right: 1px dashed rgba(251, 146, 60, 0.55); }
+    .outer-zone-right { right: 0; border-left: 1px dashed rgba(251, 146, 60, 0.55); }
+    .inner-goal-frame { position: absolute; left: 25%; width: 50%; top: 10%; bottom: 0; border: 2px solid #ffffff; border-bottom: none; background: rgba(255, 255, 255, 0.06); pointer-events: none; }
+    #padTargetReticle { position: absolute; width: 10px; height: 10px; border: 2px solid #38bdf8; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 6px #38bdf8; }
+    #padCurveEndDot { position: absolute; width: 8px; height: 8px; background: #facc15; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 8px #facc15; }
+
+    /* Right 4-Button eFootball Action Cluster */
+    #rightActionCluster {
+      position: relative; width: 196px; height: 170px; flex-shrink: 0; pointer-events: auto; touch-action: none;
+    }
+    .ef-circle-btn {
+      position: absolute; width: 78px; height: 78px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(74, 222, 128, 0.45), rgba(21, 128, 61, 0.72) 65%, rgba(6, 78, 59, 0.88) 100%);
+      border: 3px solid rgba(20, 83, 45, 0.85);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(134, 239, 172, 0.38);
+      color: #f8fafc; font-size: 11px; font-weight: 900;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none; user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .ef-circle-btn:active, .ef-circle-btn.pressed {
+      transform: scale(0.92);
+      box-shadow: 0 0 20px rgba(74, 222, 128, 0.85), inset 0 0 0 2px #fde047;
+    }
+    .ef-circle-btn .tri-top { position: absolute; top: 4px; font-size: 6px; opacity: 0.75; pointer-events: none; }
+    .ef-circle-btn .tri-bot { position: absolute; bottom: 4px; font-size: 6px; opacity: 0.75; pointer-events: none; }
+    .ef-circle-btn .tri-left { position: absolute; left: 5px; font-size: 6px; opacity: 0.75; pointer-events: none; }
+    .ef-circle-btn .tri-right { position: absolute; right: 5px; font-size: 6px; opacity: 0.75; pointer-events: none; }
+    /* Positions matching the reference image layout */
+    #efDoubleTouchBtn { left: 12px; top: 14px; }
+    #efShootBtn {
+      right: 4px; top: 0px; width: 84px; height: 84px;
+      background: radial-gradient(circle at 35% 30%, rgba(16, 185, 129, 0.6), rgba(5, 150, 105, 0.82) 65%, rgba(6, 78, 59, 0.94) 100%);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.68), inset 0 0 0 2.5px rgba(167, 243, 208, 0.55);
+      font-size: 12.5px;
+    }
+    #efScissorsBtn { left: 0px; bottom: 0px; }
+    #efRouletteBtn { right: 8px; bottom: 4px; }
+    #shootPowerMiniBar {
+      width: 52px; height: 5px; background: rgba(2,6,23,0.75); border-radius: 999px;
+      overflow: hidden; margin-top: 3px; border: 1px solid rgba(255,255,255,0.28); pointer-events: none;
+    }
+    #powerBarFill {
+      height: 100%; width: 88%;
+      background: linear-gradient(90deg, #10b981 0%, #f59e0b 70%, #ef4444 100%);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 40; background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 12px; pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%; max-width: 580px; background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(2, 6, 23, 0.99));
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 16px; padding: 16px 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85); text-align: center;
+    }
+    .title-logo {
+      font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: clamp(19px, 3.8vw, 29px);
+      background: linear-gradient(90deg, #38bdf8, #facc15, #f97316);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 5px 0;
+    }
+    .mode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 12px; }
+    .start-card-btn {
+      padding: 10px 5px; border-radius: 10px; font-weight: 900; font-size: 11px;
+      cursor: pointer; border: 1.5px solid rgba(255,255,255,0.25); color: #fff;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; transition: transform 0.14s ease;
+    }
+    .start-card-btn:hover { transform: translateY(-2px); }
+    .start-card-btn.keeper { background: linear-gradient(135deg, #0284c7, #1e3a8a); }
+    .start-card-btn.striker { background: linear-gradient(135deg, #d97706, #991b1b); }
+    .start-card-btn.dribble { background: linear-gradient(135deg, #059669, #065f46); border-color: #6ee7b7; }
+    .start-card-btn.versus { background: linear-gradient(135deg, #6d28d9, #9d174d); border-color: #f9a8d4; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="speedGunHud" class="is-hidden">
+    <span id="speedGunLabel" style="font-size:9.5px;font-weight:900;color:#7dd3fc;">SHOT SPEED</span>
+    <span id="speedGunVal">120</span>
+    <span style="font-size:10px;font-weight:800;color:#e2e8f0;">km/h</span>
+  </div>
+
+  <div id="rightFloatingControls" class="is-hidden">
+    <button type="button" id="zoneFloatBtn" class="float-action-btn" onclick="window.toggleBulletTime()">
+      <span>⏱️ ゾーン集中 (Space)</span>
+      <span id="zoneStatusText" style="font-size:8px;color:#7dd3fc;">任意タイミングで発動</span>
+      <div class="zone-bar-wrap"><div id="zoneEnergyFill"></div></div>
+    </button>
+    <button type="button" id="fpvFloatBtn" class="float-action-btn" onclick="window.toggleFirstPerson()">
+      <span>🕶️ 一人称視点 (V)</span>
+      <span id="fpvStatusText" style="font-size:8px;color:#cbd5e1;">現在: 三人称カメラ</span>
+    </button>
+  </div>
+
+  <div id="announceWrap">
+    <div id="announceMain">GOAL!!</div>
+    <div id="announceSub">CREATED BY HALK725</div>
+  </div>
+
+  <div class="hud-layer">
+    <div class="top-bar">
+      <div class="top-cluster interactive">
+        <div class="glass-pill">
+          <span class="creator-tag">halk725</span>
+        </div>
+        <button type="button" id="modeSwitchBtn" class="hud-btn blue" onclick="window.togglePlayMode()">⚽ モード: キッカー</button>
+        <div id="singleStatsPill" class="glass-pill">
+          <span>SCORE <strong id="scoreVal" style="color:#facc15;">0</strong></span>
+          <span>・</span>
+          <span>STAGE <strong id="stageVal" style="color:#38bdf8;">1</strong></span>
+          <span>・</span>
+          <span id="livesText">❤️❤️❤️</span>
+        </div>
+        <div id="versusScorePill" class="glass-pill is-hidden" style="border-color:#c084fc;">
+          <span style="color:#f472b6;">1P: <strong id="p1ScoreVal">0</strong></span>
+          <span>vs</span>
+          <span style="color:#38bdf8;">2P: <strong id="p2ScoreVal">0</strong></span>
+          <span id="versusRoundText" style="color:#fde047;margin-left:4px;">(第1節/5)</span>
+        </div>
+      </div>
+
+      <div class="top-cluster interactive">
+        <button type="button" id="dribbleToggleBtn" class="hud-btn green" onclick="window.toggleDribbleMode()">🏃 ドリブル: OFF</button>
+        <button type="button" id="versusRuleBtn" class="hud-btn blue is-hidden" onclick="window.cycleVersusRule()">🏃 対戦方式: ドリブル＋FK</button>
+        <button type="button" id="kickerSelectBtn" class="hud-btn amber" onclick="window.toggleKickerType()">🇵🇹 C.ロナウド #7</button>
+        <button type="button" id="gkLevelHudBtn" class="hud-btn blue" onclick="window.cycleAiGkLevel()">🧤 GK: Lv.1 ルーキー</button>
+        <button type="button" id="wallToggleBtn" class="hud-btn" onclick="window.toggleWallVisible()">🧱 壁: ON</button>
+        <button type="button" id="flashToggleBtn" class="hud-btn" onclick="window.toggleFlashEffect()">📸 フラッシュ: ON</button>
+        <button type="button" id="replayBtn" class="hud-btn is-hidden" onclick="window.startSlowReplay()">🎥 リプレイ再生</button>
+        <button type="button" id="camViewBtn" class="hud-btn is-hidden" onclick="window.cycleReplayCamera()">📐 カメラ: ボール追跡</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <!-- Left: Virtual Analog Stick (eFootball style) + Compact FK Pitch Map -->
+      <div id="leftControlCluster" class="interactive is-hidden">
+        <div id="analogStickZone">
+          <div id="analogInnerRing"></div>
+          <div id="analogKnob"></div>
+        </div>
+        <div id="fkPositionPanel" class="striker-panel">
+          <div class="pos-header"><span>📍 開始位置</span><span id="fkSpotCoordText">22m</span></div>
+          <div id="miniPitchPad">
+            <div class="pitch-goal-mouth"></div>
+            <div class="pitch-pa-box">PA</div>
+            <div class="pitch-half-line"></div>
+            <div class="pitch-center-circle"></div>
+            <div class="pitch-own-pa"></div>
+            <div id="pitchWallBar"></div>
+            <div id="pitchBallCursor"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Compact Goal Target Pad (Radar position) -->
+      <div id="centerGoalPadWrap" class="striker-panel interactive">
+        <div class="pad-title">
+          <span id="padTitleText">🎯 コース狙い</span>
+          <span id="padCoordText" style="color:#facc15;">右1.8m</span>
+        </div>
+        <div id="miniGoalPad">
+          <div class="outer-zone-left">◀外</div>
+          <div class="inner-goal-frame"></div>
+          <div class="outer-zone-right">外▶</div>
+          <div id="padTargetReticle"></div>
+          <div id="padCurveEndDot"></div>
+        </div>
+      </div>
+
+      <!-- Right: eFootball-Style 4 Circular Buttons (Run with Left Hand + Skill/Shoot with Right Hand!) -->
+      <div id="rightActionCluster" class="interactive is-hidden">
+        <button type="button" id="efDoubleTouchBtn" class="ef-circle-btn">
+          <span class="tri-top">▲</span><span class="tri-bot">▼</span><span class="tri-left">◀</span><span class="tri-right">▶</span>
+          <span>ダブルタッチ</span>
+        </button>
+        <button type="button" id="efShootBtn" class="ef-circle-btn">
+          <span class="tri-top">▲</span><span class="tri-bot">▼</span>
+          <span>シュート</span>
+          <div id="shootPowerMiniBar"><div id="powerBarFill"></div></div>
+        </button>
+        <button type="button" id="efScissorsBtn" class="ef-circle-btn">
+          <span class="tri-top">▲</span><span class="tri-bot">▼</span><span class="tri-left">◀</span><span class="tri-right">▶</span>
+          <span>シザース</span>
+        </button>
+        <button type="button" id="efRouletteBtn" class="ef-circle-btn">
+          <span>ルーレット</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Modal -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:center;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span class="creator-tag">Created by halk725</span>
+        <span style="font-size:10px;color:#93c5fd;font-weight:800;">HIGH-DPI 3D FOOTBALL SIMULATION</span>
+      </div>
+      <h1 class="title-logo">FK STOPPER &amp; STRIKER</h1>
+      <p style="font-size:11px;color:#cbd5e1;margin:4px 0 10px;line-height:1.55;">
+        歩幅に合わせたリアルなボールタッチ物理とタッチ音（トンッ・タタンッ！）、ボタン1つで発動する<strong style="color:#6ee7b7;">「⚡ダブルタッチ」「🌀シザース」</strong>を搭載。<br>
+        ディフェンダー速度は<strong style="color:#fde047;">プレイヤーの1/2（50%）</strong>で1人ずつ順次対応。<br>
+        最高球速<strong style="color:#38bdf8;">120km/h</strong>＆精密な<strong style="color:#7dd3fc;">「コントロールカーブ (MAX 80km/h)」</strong>対応。
+      </p>
+      <div style="display:flex;justify-content:center;gap:5px;margin-bottom:10px;flex-wrap:wrap;">
+        <button type="button" id="gkLv1Btn" class="hud-btn amber" onclick="window.setAiGkLevel(1)">🧤 Lv.1 ルーキー GK</button>
+        <button type="button" id="gkLv2Btn" class="hud-btn" onclick="window.setAiGkLevel(2)">🧤 Lv.2 レギュラー GK</button>
+        <button type="button" id="gkLv3Btn" class="hud-btn" onclick="window.setAiGkLevel(3)">🇮🇹 Lv.3 ブッフォン (名手)</button>
+        <button type="button" id="gkLv4Btn" class="hud-btn" onclick="window.setAiGkLevel(4)">⚡ Lv.MAX ノイアー (守護神)</button>
+      </div>
+      <div class="mode-grid">
+        <button type="button" class="start-card-btn striker" onclick="window.startGame('STRIKER')"><span>⚽ フリーキック</span><span style="font-size:9px;opacity:0.9;">自由位置・多彩な球種</span></button>
+        <button type="button" class="start-card-btn keeper" onclick="window.startGame('KEEPER')"><span>🧤 キーパーモード</span><span style="font-size:9px;opacity:0.9;">直感フリック・全身判定</span></button>
+        <button type="button" class="start-card-btn dribble" onclick="window.startGame('DRIBBLE')"><span>🏃 実戦ドリブル</span><span style="font-size:9px;opacity:0.9;">ダブルタッチ＆シザース</span></button>
+        <button type="button" class="start-card-btn versus" onclick="window.startGame('VERSUS')"><span>👥 2人ローカル対戦</span><span style="font-size:9px;opacity:0.9;">ドリブル録画＆対決</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2P Pass Screen -->
+  <div id="passDeviceModal" class="modal-backdrop is-hidden">
+    <div class="modal-card">
+      <span class="creator-tag">2P PASS &amp; PLAY</span>
+      <h2 id="passModalTitle" style="font-size:20px;font-weight:900;color:#fde047;margin:8px 0 4px;">🔒 プレイデータの記録が完了しました</h2>
+      <p id="passModalDesc" style="font-size:11.5px;color:#e2e8f0;margin-bottom:14px;line-height:1.55;">
+        ドリブル（ダブルタッチ・シザース含む）の軌跡とシュートコースを非表示にしました。<br>キーパー側のプレイヤーに端末を渡してください（右フリックで右・左フリックで左へセーブ）。
+      </p>
+      <button type="button" class="start-card-btn keeper" style="width:100%;padding:11px;font-size:13px;" onclick="window.confirmKeeperReady()">
+        🧤 キーパー準備完了（シュートを受ける）
+      </button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-backdrop is-hidden">
+    <div class="modal-card">
+      <span class="creator-tag">Created by halk725</span>
+      <h2 id="gameOverTitle" class="title-logo" style="font-size:24px;margin-top:6px;">MATCH RESULT</h2>
+      <p id="finalScoreText" style="font-size:20px;font-weight:900;color:#facc15;margin:6px 0;">SCORE: 0</p>
+      <p id="finalCommentText" style="font-size:11.5px;color:#cbd5e1;margin-bottom:12px;"></p>
+      <div class="mode-grid">
+        <button type="button" class="start-card-btn striker" onclick="window.startGame('STRIKER')">⚽ フリーキック</button>
+        <button type="button" class="start-card-btn keeper" onclick="window.startGame('KEEPER')">🧤 キーパーモード</button>
+        <button type="button" class="start-card-btn dribble" onclick="window.startGame('DRIBBLE')">🏃 実戦ドリブル</button>
+        <button type="button" class="start-card-btn versus" onclick="window.startGame('VERSUS')">👥 2人対戦</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // 1. WEB AUDIO SYNTHESIZER (Including Turf Cut "ザシュッ！", Net Swish "バサッ！", and Crowd Roar Swell)
+      const sfx = {
+        ctx: null,
+        noiseBuf: null,
+        ambienceStarted: false,
+        ambienceGain: null,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          if (this.ctx && !this.noiseBuf) {
+            const len = this.ctx.sampleRate * 2.5;
+            this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuf.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.095;
+              b2 = 0.950 * b2 + white * 0.250;
+              data[i] = (b0 + b1 + b2 + white * 0.18) * 0.35;
+            }
+          }
+          this.startAmbience();
+        },
+        startAmbience() {
+          if (!this.ctx || !this.noiseBuf || this.ambienceStarted) return;
+          this.ambienceStarted = true;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          src.loop = true;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 480;
+          filter.Q.value = 0.7;
+          this.ambienceGain = this.ctx.createGain();
+          this.ambienceGain.gain.value = 0.055;
+          src.connect(filter);
+          filter.connect(this.ambienceGain);
+          this.ambienceGain.connect(this.ctx.destination);
+          src.start(0);
+        },
+        crowdSwell(intensity = 0.8, duration = 1.4) {
+          this.init(); if (!this.ctx || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+          // Multi-formant stadium roar ("ウォーッ…！！")
+          [380, 760, 1350].forEach((freq, idx) => {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuf;
+            src.loop = true;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(freq * 0.85, t);
+            bp.frequency.linearRampToValueAtTime(freq * 1.15, t + duration * 0.35);
+            bp.frequency.exponentialRampToValueAtTime(freq * 0.9, t + duration);
+            bp.Q.value = 1.1;
+            const g = this.ctx.createGain();
+            const peak = (0.22 / (idx + 1)) * intensity;
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(peak, t + Math.min(0.28, duration * 0.25));
+            g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+            src.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
+            src.start(t, Math.random() * 0.8);
+            src.stop(t + duration + 0.05);
+          });
+        },
+        turfCut(intensity = 1.0) {
+          this.init(); if (!this.ctx || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+          // Spikes carving into wet turf ("ザシュッ！")
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1650, t);
+          bp.frequency.exponentialRampToValueAtTime(420, t + 0.14);
+          bp.Q.value = 0.9;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.45 * intensity, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+          src.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
+          src.start(t, Math.random() * 0.5);
+          src.stop(t + 0.16);
+
+          // Low earth/sod thud
+          const o = this.ctx.createOscillator(), og = this.ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(105, t);
+          o.frequency.exponentialRampToValueAtTime(36, t + 0.08);
+          og.gain.setValueAtTime(0.25 * intensity, t);
+          og.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+          o.connect(og); og.connect(this.ctx.destination);
+          o.start(t); o.stop(t + 0.09);
+        },
+        netSwish(speedKmh = 110) {
+          this.init(); if (!this.ctx || !this.noiseBuf) return;
+          const t = this.ctx.currentTime;
+          const pwr = Math.max(0.75, Math.min(1.35, speedKmh / 95));
+          // Nylon net mesh whip & friction ("バサッ！／シュパッ！")
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2200, t);
+          bp.frequency.exponentialRampToValueAtTime(480, t + 0.26);
+          bp.Q.value = 0.85;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.68 * pwr, t + 0.022);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.29);
+          src.connect(bp); bp.connect(g); g.connect(this.ctx.destination);
+          src.start(t, Math.random() * 0.4);
+          src.stop(t + 0.31);
+
+          // Taut net cord snap
+          const o = this.ctx.createOscillator(), og = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(145, t);
+          o.frequency.exponentialRampToValueAtTime(44, t + 0.19);
+          og.gain.setValueAtTime(0.45 * pwr, t);
+          og.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          o.connect(og); og.connect(this.ctx.destination);
+          o.start(t); o.stop(t + 0.21);
+        },
+        dribbleTouch(intensity = 1.0, pitchOffset = 0) {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          // Leather thud ("トンッ")
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(138 + pitchOffset, t);
+          o.frequency.exponentialRampToValueAtTime(48, t + 0.075);
+          g.gain.setValueAtTime(0.42 * intensity, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(t); o.stop(t + 0.085);
+          // Crisp boot-to-leather click transient
+          const o2 = this.ctx.createOscillator(), g2 = this.ctx.createGain();
+          o2.type = 'triangle';
+          o2.frequency.setValueAtTime(340 + pitchOffset * 1.5, t);
+          o2.frequency.exponentialRampToValueAtTime(95, t + 0.035);
+          g2.gain.setValueAtTime(0.24 * intensity, t);
+          g2.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+          o2.connect(g2); g2.connect(this.ctx.destination);
+          o2.start(t); o2.stop(t + 0.045);
+        },
+        doubleTouchSound() {
+          this.dribbleTouch(1.05, 18);
+          setTimeout(() => this.dribbleTouch(1.25, 42), 115);
+        },
+        rouletteSound() {
+          this.dribbleTouch(1.0, 10);
+          setTimeout(() => this.turfCut(0.85), 90);
+          setTimeout(() => this.dribbleTouch(1.22, 35), 210);
+        },
+        scissorsWhoosh() {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          [0, 0.13].forEach((delay, idx) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(220 + idx * 40, t + delay);
+            o.frequency.exponentialRampToValueAtTime(75, t + delay + 0.09);
+            g.gain.setValueAtTime(0.18, t + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.095);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t + delay); o.stop(t + delay + 0.1);
+          });
+          setTimeout(() => this.dribbleTouch(1.25, 30), 250);
+        },
+        kick(spd = 110, isControlCurve = false) {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = isControlCurve ? 'triangle' : 'sine';
+          o.frequency.setValueAtTime(isControlCurve ? 142 : (spd >= 112 ? 190 : 155), t);
+          o.frequency.exponentialRampToValueAtTime(28, t + 0.16);
+          g.gain.setValueAtTime(0.68, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.18);
+        },
+        step() {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.04);
+          g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.05);
+        },
+        save() {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(235, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.15);
+          g.gain.setValueAtTime(0.62, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.17);
+        },
+        postClang() {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          [420, 790, 1180, 1640].forEach((f, idx) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = idx % 2 === 0 ? 'square' : 'sawtooth';
+            o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.84, t + 0.56);
+            g.gain.setValueAtTime(0.24 / (idx + 1), t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.58);
+            o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.6);
+          });
+        },
+        goal(isSiu = false) {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          [261.6, 329.6, 392.0, 523.2].forEach((f, i) => {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.06);
+            g.gain.setValueAtTime(0.22, t + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55 + i * 0.06);
+            o.connect(g); g.connect(this.ctx.destination); o.start(t + i * 0.06); o.stop(t + 0.6 + i * 0.06);
+          });
+          if (isSiu) {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t + 0.2); o.frequency.exponentialRampToValueAtTime(132, t + 0.85);
+            g.gain.setValueAtTime(0.18, t + 0.2); g.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
+            o.connect(g); g.connect(this.ctx.destination); o.start(t + 0.2); o.stop(t + 0.9);
+          }
+        },
+        whistle() {
+          this.init(); if (!this.ctx) return;
+          const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(2750, t); o.frequency.setValueAtTime(2920, t + 0.08);
+          g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.3);
+        }
+      };
+
+      // 2. CONSTANTS & FULL 100m x 68m PITCH
+      const GOAL_HALF_W = 3.66, GOAL_H = 2.44, GOAL_DEPTH = 2.4, BALL_R = 0.145;
+      const STRIKER_AIM_MAX_X = 11.0, PAD_MAX_Y = GOAL_H / 0.9;
+      const PITCH_HALF_W = 34.0, PITCH_FULL_Z = 100.0, PITCH_HALF_LINE_Z = 50.0, PA_DEPTH_Z = 16.5, PA_HALF_W = 16.5;
+      // Player dribble speed = 12.0 m/s (Low-speed keep = 5.2 m/s, Sudden burst = 13.5 m/s), Defender max speed = 6.0 m/s
+      const PLAYER_DRIBBLE_SPEED = 12.0, PLAYER_KEEP_SPEED = 5.2, PLAYER_BURST_SPEED = 13.5, DEFENDER_MAX_SPEED = 6.0;
+
+      const GK_LEVELS = {
+        1: { level: 1, name: 'ルーキー GK', shortName: 'ルーキー', icon: '🧤', mult: 1.0, accuracy: 0.14, speed: 2.0, reach: 0.33, delay: 0.27, jersey: '#0284c7' },
+        2: { level: 2, name: 'レギュラー GK', shortName: 'レギュラー', icon: '🧤', mult: 1.3, accuracy: 0.32, speed: 3.2, reach: 0.41, delay: 0.21, jersey: '#16a34a' },
+        3: { level: 3, name: 'ブッフォン (名手)', shortName: 'ブッフォン', icon: '🇮🇹', mult: 1.8, accuracy: 0.55, speed: 4.7, reach: 0.48, delay: 0.15, jersey: '#eab308' },
+        4: { level: 4, name: 'ノイアー (守護神)', shortName: 'ノイアー', icon: '⚡', mult: 2.5, accuracy: 0.72, speed: 6.0, reach: 0.55, delay: 0.10, jersey: '#dc2626' }
+      };
+
+      const KEEPER_SPEED_TIERS = {
+        MAX120: { id: 'MAX120', label: '☄️ 球速上限: 120km/h', minKmh: 102, maxKmh: 120 },
+        MID105: { id: 'MID105', label: '🔥 球速上限: 105km/h', minKmh: 90, maxKmh: 105 },
+        CURVE80: { id: 'CURVE80', label: '🎯 球速上限: 80km/h (コントロールカーブ)', minKmh: 68, maxKmh: 80 }
+      };
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const game = {
+        mode: 'STRIKER', state: 'TITLE', realisticMode: true, keeperSpeedTier: 'MAX120', kickerType: 'CR7',
+        wallEnabled: true, flashEnabled: true, firstPerson: false, dribbleEnabled: false,
+        bulletTime: { active: false, energy: 1.0 },
+        gkLevel: 1, score: 0, lives: 3, stage: 1, combo: 0,
+        replayView: 'CHASE', lastOutcomeGoal: false, timer: 0, runUpDuration: 0.9, chopAudioTick: 0,
+        goalShake: { time: 0, amp: 0 },
+        routine: { timer: 2.2 },
+        emotion: { type: 'FOCUS', timer: 0, label: '' },
+        glove: {
+          screenX: 0, screenTX: 0,
+          x: 0, y: 1.22, tx: 0, ty: 1.22, vx: 0, vy: 0,
+          swiping: false, startSX: 0, startSY: 0, curSX: 0, curSY: 0, anchorScreenX: 0, anchorY: 1.22
+        },
+        aiGk: { x: 0, y: 1.18, tx: 0, ty: 1.18, diveDir: 0, diveProgress: 0 },
+        fkSpot: { x: 0.0, z: 22.0, locked: false },
+        dribble: {
+          x: 0, z: 46.0, vx: 0, vz: 0,
+          ballX: 0, ballY: BALL_R, ballZ: 45.45, ballVX: 0, ballVZ: 0, ballRoll: 0,
+          touchTimer: 0, touchFoot: 1, touchPulse: 0, bodyLeanX: 0,
+          animPhase: 0, facingYaw: 0,
+          paceMode: 'KEEP', swipeDist: 0, prevDirX: 0, prevDirZ: -1, cutCooldown: 0, keepTimer: 0,
+          skill: { type: 'NONE', timer: 0, duration: 0.36, dir: 1, startX: 0, startZ: 0 },
+          swiping: false, startSX: 0, startSY: 0, curSX: 0, curSY: 0, dirX: 0, dirZ: 0,
+          defenders: [], log: [], recTime: 0, playTime: 0
+        },
+        aim: {
+          tx: 1.85, ty: 1.65, spinX: -0.75, spinY: 0.35, power: 0.88,
+          charging: false, chargeDir: 1, grounder: false, risingMode: false, controlCurveMode: false,
+          canvasDragging: false, startSX: 0, startSY: 0, anchorTX: 1.85, anchorTY: 1.65
+        },
+        versus: { p1Score: 0, p2Score: 0, round: 1, maxRounds: 5, turnPlayer: 1, phase: 'AIM', rule: 'DRIBBLE_FK' },
+        shot: null, replayFrames: [], replayIdx: 0, particles: [], crowdFlashes: [], stadiumSeats: [],
+        netImpact: { x: 0, y: 1.2, power: 0 }
+      };
+
+      const cam = {
+        x: 0, y: 1.75, z: -2.0, lookX: 0, lookY: 1.25, lookZ: 18.0, fov: 56, roll: 0,
+        tx: 0, ty: 1.75, tz: -2.0, tLookX: 0, tLookY: 1.25, tLookZ: 18.0, tFov: 56, tRoll: 0,
+        rightX: 1, rightZ: 0, initialized: false
+      };
+
+      function isStrikerCtrl() {
+        return game.mode === 'STRIKER' || (game.mode === 'VERSUS' && game.versus.phase === 'AIM');
+      }
+
+      // 3. RESIZE, STADIUM CROWD & MATHEMATICALLY CORRECT 3D PROJECTION
+      let vw = window.innerWidth, vh = window.innerHeight, dpr = 1;
+      function resize() {
+        vw = window.innerWidth; vh = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(vw * dpr); canvas.height = Math.floor(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function initStadiumAtmosphere() {
+        game.crowdFlashes = [];
+        for (let i = 0; i < 44; i++) {
+          game.crowdFlashes.push({
+            x: (Math.random() - 0.5) * 92, y: 3.2 + Math.random() * 14,
+            z: (Math.random() < 0.7 ? -7 - Math.random() * 14 : 104 + Math.random() * 10),
+            phase: Math.random() * Math.PI * 2, speed: 3 + Math.random() * 5
+          });
+        }
+        game.stadiumSeats = [];
+        const colors = ['#e11d48', '#f8fafc', '#38bdf8', '#facc15', '#94a3b8'];
+        for (let i = 0; i < 180; i++) {
+          game.stadiumSeats.push({
+            x: (Math.random() - 0.5) * 86,
+            y: 2.3 + Math.random() * 11.5,
+            z: -6.5 - Math.random() * 11,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+      initStadiumAtmosphere();
+
+      function spawnTurfParticles(wx, wy, wz, count = 14, isSpark = false) {
+        for (let i = 0; i < count; i++) {
+          game.particles.push({
+            x: wx + (Math.random() - 0.5) * 0.25,
+            y: Math.max(0.05, wy),
+            z: wz + (Math.random() - 0.5) * 0.25,
+            vx: (Math.random() - 0.5) * (isSpark ? 7.5 : 3.5),
+            vy: (isSpark ? 2.0 : 1.2) + Math.random() * 3.8,
+            vz: (Math.random() - 0.5) * 3.5,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.75,
+            color: isSpark ? (i % 2 === 0 ? '#fde047' : '#ffffff') : (i % 2 === 0 ? '#15803d' : '#3f2e21'),
+            size: isSpark ? 3.0 : 2.6
+          });
+        }
+      }
+
+      function updateCameraTargets(dt) {
+        const s = game.shot;
+        if (game.state === 'REPLAY' && s && game.replayFrames.length > 0) {
+          const f = game.replayFrames[Math.min(game.replayIdx, game.replayFrames.length - 1)];
+          if (game.replayView === 'CHASE') {
+            const dirX = -f.x * 0.14, dirZ = -1;
+            const len = Math.hypot(dirX, dirZ) || 1;
+            cam.tx = f.x - (dirX / len) * 3.5; cam.ty = Math.max(0.75, f.y + 0.65); cam.tz = f.z + 3.8;
+            cam.tLookX = f.x * 0.45; cam.tLookY = Math.max(0.8, f.y * 0.85); cam.tLookZ = Math.max(-2.0, f.z - 8.5);
+            cam.tFov = 60; cam.tRoll = 0;
+          } else {
+            cam.tx = -16.0; cam.ty = 5.2; cam.tz = Math.max(8, f.z * 0.55);
+            cam.tLookX = f.x * 0.5; cam.tLookY = 1.25; cam.tLookZ = f.z * 0.45;
+            cam.tFov = 50; cam.tRoll = 0;
+          }
+        } else if (isStrikerCtrl()) {
+          const bx = game.dribbleEnabled ? game.dribble.ballX : (s ? s.startX : game.fkSpot.x);
+          const bz = game.dribbleEnabled ? game.dribble.ballZ : (s ? s.startZ : game.fkSpot.z);
+          if (game.firstPerson) {
+            const kp = getKickerWorldPose();
+            cam.tx = kp.headX; cam.ty = kp.headY; cam.tz = kp.headZ - 0.12;
+            cam.tLookX = game.aim.tx * 0.35; cam.tLookY = 1.25; cam.tLookZ = 0;
+            cam.tFov = 66; cam.tRoll = kp.headRoll || 0;
+          } else if (game.dribbleEnabled) {
+            cam.tx = game.dribble.x * 0.9; cam.ty = 2.95; cam.tz = game.dribble.z + 6.4;
+            cam.tLookX = bx * 0.55; cam.tLookY = 0.95; cam.tLookZ = Math.max(0, bz - 13.0);
+            cam.tFov = 54; cam.tRoll = -game.dribble.bodyLeanX * 0.04;
+          } else {
+            const dist = Math.hypot(bx, bz);
+            const dirX = (0 - bx) / (dist || 1), dirZ = (0 - bz) / (dist || 1);
+            const backDist = game.kickerType === 'ROBECARU' ? 11.0 : 6.2;
+            cam.tx = bx - dirX * backDist; cam.ty = game.kickerType === 'ROBECARU' ? 2.75 : 2.32; cam.tz = bz - dirZ * backDist;
+            cam.tLookX = game.aim.tx * 0.18; cam.tLookY = 1.32; cam.tLookZ = 0;
+            cam.tFov = 51; cam.tRoll = 0;
+          }
+        } else {
+          if (game.firstPerson) {
+            cam.tx = game.glove.x * 0.85; cam.ty = Math.max(0.85, game.glove.y + 0.24); cam.tz = 0.22;
+            cam.tLookX = s ? s.x * 0.65 : 0; cam.tLookY = s ? Math.max(0.9, s.y * 0.7) : 1.35; cam.tLookZ = s ? Math.max(6, s.z) : 22.0;
+            cam.tFov = 66; cam.tRoll = -game.glove.vx * 0.012;
+          } else {
+            cam.tx = game.glove.x * 0.22; cam.ty = 1.76; cam.tz = -2.45;
+            cam.tLookX = game.glove.x * 0.12; cam.tLookY = 1.26; cam.tLookZ = 22.0;
+            cam.tFov = 54; cam.tRoll = 0;
+          }
+        }
+        const damp = cam.initialized ? (1 - Math.exp(-dt * 14)) : 1;
+        cam.initialized = true;
+        cam.x += (cam.tx - cam.x) * damp; cam.y += (cam.ty - cam.y) * damp; cam.z += (cam.tz - cam.z) * damp;
+        cam.lookX += (cam.tLookX - cam.lookX) * damp; cam.lookY += (cam.tLookY - cam.lookY) * damp; cam.lookZ += (cam.tLookZ - cam.lookZ) * damp;
+        cam.fov += (cam.tFov - cam.fov) * damp; cam.roll += (cam.tRoll - cam.roll) * damp;
+      }
+
+      // FIXED 3D PERSPECTIVE PROJECTION: Right vector R = normalize(F x WorldUp) = (-fz, 0, fx)
+      function project(wx, wy, wz) {
+        if (game.goalShake.time > 0 && wz < 2.8 && Math.abs(wx) < GOAL_HALF_W + 1.2 && wy < GOAL_H + 1.0) {
+          wx += Math.sin(game.goalShake.time * 95) * game.goalShake.amp;
+          wy += Math.cos(game.goalShake.time * 110) * game.goalShake.amp * 0.6;
+        }
+        const dx = wx - cam.x, dy = wy - cam.y, dz = wz - cam.z;
+        let fx = cam.lookX - cam.x, fy = cam.lookY - cam.y, fz = cam.lookZ - cam.z;
+        const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+
+        let rx = -fz, ry = 0, rz = fx;
+        const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+        cam.rightX = rx; cam.rightZ = rz;
+
+        const ux = ry * fz - rz * fy;
+        const uy = rz * fx - rx * fz;
+        const uz = rx * fy - ry * fx;
+
+        let cx = dx * rx + dy * ry + dz * rz;
+        let cy = dx * ux + dy * uy + dz * uz;
+        const cz = dx * fx + dy * fy + dz * fz;
+        if (cz <= 0.12) return { x: vw * 0.5, y: vh * 0.5, scale: 0.001, cz, visible: false };
+        if (Math.abs(cam.roll) > 0.0005) {
+          const c = Math.cos(cam.roll), s = Math.sin(cam.roll);
+          const ncx = cx * c - cy * s, ncy = cx * s + cy * c;
+          cx = ncx; cy = ncy;
+        }
+        const f = (vh * 0.5) / Math.tan((cam.fov * 0.5 * Math.PI) / 180);
+        const scale = f / cz;
+        return { x: vw * 0.5 + cx * scale, y: vh * 0.5 - cy * scale, scale, cz, visible: true };
+      }
+
+      // 4. SEQUENTIAL DEFENDERS (SPEED = 1/2 OF PLAYER SPEED = 6.0 m/s)
+      function spawnSequentialDefenders(startZ = 46.0) {
+        const count = (startZ > 32.0 && Math.random() < 0.78) ? 2 : 1;
+        const list = [];
+        const firstZ = Math.max(17.5, startZ - 11.5);
+        list.push({
+          id: 0, num: 4, role: 'PRIMARY',
+          x: (Math.random() - 0.5) * 3.2,
+          z: firstZ,
+          vx: 0, vz: 0,
+          maxSpeed: DEFENDER_MAX_SPEED, // 6.0 m/s = 1/2 of player's 12.0 m/s
+          animPhase: 0, beaten: false, stunnedTimer: 0, bodyLean: 0
+        });
+        if (count === 2) {
+          const secondZ = Math.max(16.8, Math.min(firstZ - 10.5, 21.5));
+          list.push({
+            id: 1, num: 5, role: 'COVER',
+            x: (list[0].x >= 0 ? -2.2 : 2.2),
+            z: secondZ,
+            vx: 0, vz: 0,
+            maxSpeed: DEFENDER_MAX_SPEED,
+            animPhase: 1.8, beaten: false, stunnedTimer: 0, bodyLean: 0
+          });
+        }
+        const badge = document.getElementById('dfCountBadge');
+        if (badge) badge.textContent = count === 2 ? '🛡️ DF: 2名 (速度1/2・順次対応)' : '🛡️ DF: 1名 (速度1/2・1対1)';
+        return list;
+      }
+
+      // 5. BALL PHYSICS (MAX 120 km/h & CONTROL CURVE MAX 80 km/h)
+      function clampOutsidePA(x, z) {
+        x = Math.max(-PITCH_HALF_W + 1.5, Math.min(PITCH_HALF_W - 1.5, x));
+        z = Math.max(3.5, Math.min(PITCH_FULL_Z - 3.0, z));
+        if (!game.dribbleEnabled && z < PA_DEPTH_Z + 0.3 && Math.abs(x) < PA_HALF_W + 0.3) {
+          const dFront = (PA_DEPTH_Z + 0.3) - z, dSide = (PA_HALF_W + 0.3) - Math.abs(x);
+          if (dFront <= dSide) z = PA_DEPTH_Z + 0.3; else x = (x < 0 ? -1 : 1) * (PA_HALF_W + 0.3);
+        }
+        return { x, z };
+      }
+
+      function computeWall(sx, sz) {
+        const dist = Math.hypot(sx, sz);
+        if (dist < 13.5 || dist > 46.0) return { wallZ: 6.0, wallCenterX: sx * 0.4, wallHalfSpan: 0.9, count: 0 };
+        const ratio = Math.max(0.35, (dist - 9.15) / dist);
+        const wallZ = Math.max(6.2, sz * ratio);
+        const count = dist > 30 ? 4 : 5;
+        const shift = sx > 1.2 ? -0.42 : (sx < -1.2 ? 0.42 : -0.95);
+        return { wallZ, wallCenterX: sx * ratio + shift, wallHalfSpan: count * 0.34, count };
+      }
+
+      function computeCurveOffset(spinX, spinY, real, grounder, dist = 24, rising = false, controlCurve = false) {
+        const df = Math.max(0.75, Math.min(1.85, dist / 22.0)), m = (real ? 1.0 : 1.45) * df;
+        if (controlCurve) return { dx: spinX * 6.5 * m, dy: -0.58 * m, apexBoost: 1.22 * m };
+        if (rising) return { dx: spinX * 2.4 * m, dy: 0, apexBoost: 0 };
+        const dx = spinX * (grounder ? 1.3 : 5.2) * m;
+        const dy = grounder ? 0 : (-Math.max(0, spinY) * 1.4 * m - Math.max(0, -spinY) * 0.3 * m);
+        const apexBoost = grounder ? 0 : (Math.max(0, spinY) * 1.5 * m + Math.abs(spinX) * 0.5 * m);
+        return { dx, dy, apexBoost };
+      }
+
+      function evaluateTrajectoryAt(s, u) {
+        const uClamped = Math.max(0, Math.min(1.18, u));
+        const z = s.startZ * (1 - uClamped);
+        const bowFactor = s.controlCurveMode ? 1.15 : 0.72;
+        const bow = bowFactor * uClamped * (1 - uClamped);
+        const x = s.startX + (s.aimX - s.startX) * uClamped + (s.targetX - s.aimX) * (uClamped * uClamped) - (s.targetX - s.aimX) * bow;
+        let y = 0.145;
+        if (s.grounder) {
+          y = 0.145 + Math.abs(Math.sin(uClamped * Math.PI * 2.5)) * 0.07 * (1 - uClamped * 0.5);
+        } else if (s.risingMode) {
+          if (uClamped <= 0.42) y = 0.16 + (0.36 - 0.16) * (uClamped / 0.42);
+          else {
+            const ru = (uClamped - 0.42) / 0.58;
+            y = 0.36 + (s.targetY - 0.36) * Math.pow(Math.max(0, ru), 1.5);
+          }
+        } else {
+          const linY = 0.145 + (s.targetY - 0.145) * uClamped;
+          const arch = 4 * uClamped * (1 - uClamped) * Math.max(0.42, s.apexY - (0.145 + s.targetY) * 0.5);
+          y = Math.max(0.145, linY + arch);
+        }
+        const kn = s.knuckleAmp * Math.sin(uClamped * Math.PI * 3.4 + s.knuckleSeed) * uClamped;
+        return { x: x + kn, y: Math.max(0.145, y + kn * 0.32), z };
+      }
+
+      function createShotScenario() {
+        const isPk = (game.mode === 'VERSUS' && game.versus.rule === 'PK');
+        let sx = game.fkSpot.x, sz = game.fkSpot.z;
+        if (game.dribbleEnabled) { sx = game.dribble.ballX; sz = game.dribble.ballZ; }
+        else if (!isStrikerCtrl() && !game.fkSpot.locked) {
+          const spots = [{ x: -3.5, z: 22 }, { x: 4.2, z: 23 }, { x: 0, z: 24 }, { x: 5.5, z: 32 }, { x: -6.2, z: 27 }];
+          const p = spots[Math.floor(Math.random() * spots.length)]; sx = p.x; sz = p.z;
+        }
+        if (isPk) { sx = 0; sz = 11.0; }
+        const wInfo = isPk ? { wallZ: 5.5, wallCenterX: 0, wallHalfSpan: 0, count: 0 } : computeWall(sx, sz);
+        const types = [
+          { id: 'CONTROL_CURVE', name: '🎯 コントロールカーブ', color: '#38bdf8', rising: false, grounder: false, controlCurve: true },
+          { id: 'ROBECARU', name: '🛸 アウトサイドカーブ', color: '#f97316', rising: false, grounder: false, controlCurve: false },
+          { id: 'RISING', name: '🚀 ライジングシュート', color: '#38bdf8', rising: true, grounder: false, controlCurve: false },
+          { id: 'DIP', name: '↓ ドライブシュート', color: '#f43f5e', rising: false, grounder: false, controlCurve: false },
+          { id: 'KNUCKLE', name: '♒ 無回転ナックル', color: '#c084fc', rising: false, grounder: false, controlCurve: false },
+          { id: 'UNDER', name: '⚡ グラウンダー (壁下)', color: '#34d399', rising: false, grounder: true, controlCurve: false }
+        ];
+        const chosen = (game.keeperSpeedTier === 'CURVE80') ? types[0] : types[Math.floor(Math.random() * types.length)];
+        const side = sx >= 0 ? -1 : 1;
+        let tx = side * (1.85 + Math.random() * 1.45), ty = 1.25 + Math.random() * 0.85;
+        let spinX = -side * 0.9, spinY = 0.25, knAmp = 0;
+        if (chosen.controlCurve) { spinX = -side * 1.05; spinY = 0.45; ty = 1.4 + Math.random() * 0.65; }
+        else if (chosen.id === 'ROBECARU') { spinX = -side * 1.25; spinY = -0.35; }
+        else if (chosen.rising) { ty = 1.65 + Math.random() * 0.5; spinX = -side * 0.3; spinY = -0.95; }
+        else if (chosen.id === 'KNUCKLE') { spinX = 0; spinY = 0; knAmp = 0.42; }
+        else if (chosen.grounder) { tx = (Math.random() - 0.5) * 4.2; ty = 0.24; spinX = 0.15; spinY = -0.2; }
+
+        const dist = Math.hypot(sx, sz);
+        const off = computeCurveOffset(spinX, spinY, game.realisticMode, chosen.grounder, dist, chosen.rising, chosen.controlCurve);
+        const tier = KEEPER_SPEED_TIERS[game.keeperSpeedTier] || KEEPER_SPEED_TIERS.MAX120;
+        const speedKmh = chosen.controlCurve
+          ? Math.round(68 + Math.random() * 12)
+          : Math.min(120, Math.round(tier.minKmh + Math.random() * (tier.maxKmh - tier.minKmh)));
+        const flightDur = Math.max(0.55, (dist / 23.0) * (108 / speedKmh) * 0.72);
+
+        return {
+          typeId: chosen.id, typeName: `${chosen.name} (${speedKmh}km/h)`, trailColor: chosen.color,
+          startX: sx, startZ: sz, wallZ: wInfo.wallZ, wallCenterX: wInfo.wallCenterX, wallHalfSpan: wInfo.wallHalfSpan, wallCount: wInfo.count,
+          wallJump: chosen.grounder ? 0.68 : 0.42,
+          aimX: tx - off.dx, aimY: ty - off.dy, targetX: tx, targetY: ty,
+          apexY: chosen.grounder ? 0.24 : (chosen.rising ? ty : Math.max(1.5, ty + 0.65 + off.apexBoost)),
+          spinX, spinY, knuckleAmp: knAmp, knuckleSeed: Math.random() * 6.28,
+          grounder: chosen.grounder, risingMode: chosen.rising, controlCurveMode: chosen.controlCurve,
+          speedKmh, duration: flightDur, elapsed: 0,
+          x: sx, y: BALL_R, z: sz, vx: 0, vy: 0, vz: 0, rollAngle: 0,
+          trail: [], wallChecked: false, gkReactionTimer: 0
+        };
+      }
+
+      function applyStrikerAimToShot() {
+        const s = game.shot; if (!s) return;
+        const isPk = (game.mode === 'VERSUS' && game.versus.rule === 'PK');
+        if (game.dribbleEnabled) { s.startX = game.dribble.ballX; s.startZ = game.dribble.ballZ; }
+        else if (isPk) { s.startX = 0; s.startZ = 11.0; }
+        else { s.startX = game.fkSpot.x; s.startZ = game.fkSpot.z; }
+        s.x = s.startX; s.z = s.startZ;
+        const wInfo = isPk ? { wallZ: 5.5, wallCenterX: 0, wallHalfSpan: 0, count: 0 } : computeWall(s.startX, s.startZ);
+        s.wallZ = wInfo.wallZ; s.wallCenterX = wInfo.wallCenterX; s.wallHalfSpan = wInfo.wallHalfSpan; s.wallCount = wInfo.count;
+
+        const dist = Math.hypot(s.startX, s.startZ);
+        const off = computeCurveOffset(game.aim.spinX, game.aim.spinY, game.realisticMode, game.aim.grounder, dist, game.aim.risingMode, game.aim.controlCurveMode);
+        s.aimX = game.aim.tx;
+        s.aimY = game.aim.grounder ? 0.22 : (game.aim.risingMode ? Math.max(0.55, Math.min(2.28, game.aim.ty)) : game.aim.ty);
+        s.targetX = s.aimX + off.dx;
+        s.targetY = game.aim.grounder ? 0.22 : (game.aim.risingMode ? s.aimY : Math.max(0.2, s.aimY + off.dy));
+        s.spinX = game.aim.spinX; s.spinY = game.aim.spinY;
+        s.grounder = game.aim.grounder; s.risingMode = game.aim.risingMode; s.controlCurveMode = game.aim.controlCurveMode;
+        const spinMag = Math.hypot(s.spinX, s.spinY);
+        s.knuckleAmp = (!s.grounder && !s.risingMode && !s.controlCurveMode && spinMag < 0.22) ? 0.45 : 0;
+        s.apexY = s.grounder ? 0.24 : (s.risingMode ? s.targetY : Math.max(1.35, Math.max(s.aimY, s.targetY) + 0.55 + off.apexBoost));
+
+        const pwr = game.aim.power;
+        if (s.controlCurveMode) {
+          s.speedKmh = Math.min(80, Math.round(64 + pwr * 16));
+          s.typeName = `🎯 コントロールカーブ (${s.speedKmh}km/h)`;
+          s.trailColor = '#38bdf8';
+        } else {
+          s.speedKmh = Math.min(120, Math.round(92 + pwr * 28));
+          if (s.risingMode) { s.typeName = `🚀 ライジングシュート (${s.speedKmh}km/h)`; s.trailColor = '#38bdf8'; }
+          else if (s.grounder) { s.typeName = `⚡ グラウンダー (${s.speedKmh}km/h)`; s.trailColor = '#34d399'; }
+          else if (s.knuckleAmp > 0) { s.typeName = `♒ 無回転ナックル (${s.speedKmh}km/h)`; s.trailColor = '#c084fc'; }
+          else if (Math.abs(s.spinX) > 1.05) { s.typeName = `🛸 アウトサイドカーブ (${s.speedKmh}km/h)`; s.trailColor = '#f97316'; }
+          else { s.typeName = `🌀 カーブシュート (${s.speedKmh}km/h)`; s.trailColor = '#38bdf8'; }
+        }
+        s.duration = Math.max(0.52, (dist / 22.5) * (108 / s.speedKmh) * 0.72);
+        s.wallJump = (s.grounder || (s.risingMode && Math.random() < 0.7)) ? 0.65 : 0.35;
+      }
+
+      // 6. KICKER POSE (INCLUDING DOUBLE TOUCH & SCISSORS LEG ARTICULATION) & ANATOMICAL 3D RENDERER
+      function getKickerWorldPose() {
+        const s = game.shot;
+        const bx = game.dribbleEnabled ? game.dribble.ballX : (s ? s.startX : game.fkSpot.x);
+        const bz = game.dribbleEnabled ? game.dribble.ballZ : (s ? s.startZ : game.fkSpot.z);
+        const isRC = game.kickerType === 'ROBECARU';
+        const dist = Math.hypot(bx, bz) || 1;
+        const dirX = -bx / dist, dirZ = -bz / dist;
+        const rightX = -dirZ, rightZ = dirX;
+
+        if (game.dribbleEnabled && (game.state === 'READY' || game.state === 'RUNUP')) {
+          const sk = game.dribble.skill;
+          let lateralLegL = 0, lateralLegR = 0, bodyTilt = game.dribble.bodyLeanX * 0.25;
+          if (sk.type === 'DOUBLE_TOUCH' && sk.timer > 0) {
+            const p = 1 - sk.timer / sk.duration;
+            if (p < 0.45) {
+              lateralLegR = -sk.dir * Math.sin((p / 0.45) * Math.PI) * 0.34;
+            } else {
+              lateralLegL = sk.dir * Math.sin(((p - 0.45) / 0.55) * Math.PI) * 0.36;
+            }
+            bodyTilt = sk.dir * Math.sin(p * Math.PI) * 0.22;
+          } else if (sk.type === 'SCISSORS' && sk.timer > 0) {
+            const p = 1 - sk.timer / sk.duration;
+            // Alternating left-right leg circling over the ball
+            lateralLegL = Math.sin(p * Math.PI * 4) * 0.32;
+            lateralLegR = -Math.cos(p * Math.PI * 4) * 0.32;
+            bodyTilt = Math.sin(p * Math.PI * 2) * 0.26;
+          } else if (sk.type === 'ROULETTE' && sk.timer > 0) {
+            const p = 1 - sk.timer / sk.duration;
+            // 360° Marseille Roulette sole drag & spin
+            lateralLegL = Math.cos(p * Math.PI * 2) * 0.35;
+            lateralLegR = -Math.sin(p * Math.PI * 2) * 0.35;
+            bodyTilt = sk.dir * Math.sin(p * Math.PI * 2) * 0.34;
+          }
+          return {
+            x: game.dribble.x, y: 0, z: game.dribble.z,
+            headX: game.dribble.x + bodyTilt * 0.3, headY: 1.71, headZ: game.dribble.z - 0.1,
+            phase: 'DRIBBLE', legSwing: Math.sin(game.dribble.animPhase) * 0.82,
+            lateralLegL, lateralLegR, bodyTilt,
+            torsoLean: 0.18, headRoll: -bodyTilt * 0.2
+          };
+        }
+
+        const startBack = isRC ? 9.5 : 3.4;
+        const startSide = isRC ? 0.0 : -1.35;
+        let backDist = startBack, sideDist = startSide, phase = 'STANCE', legSwing = 0, torsoLean = 0.08, jumpY = 0;
+
+        if (game.state === 'RUNUP') {
+          const p = Math.min(1, game.timer / game.runUpDuration);
+          if (isRC && p < 0.36) {
+            phase = 'CHOPPING';
+            const cp = p / 0.36;
+            legSwing = Math.sin(cp * Math.PI * 12) * 0.45;
+            torsoLean = 0.22;
+          } else {
+            phase = p > 0.86 ? 'PLANT_KICK' : 'SPRINT';
+            const sp = isRC ? (p - 0.36) / 0.64 : p;
+            const ease = sp * sp * (3 - 2 * sp);
+            backDist = startBack * (1 - ease) + 0.35 * ease;
+            sideDist = startSide * (1 - ease) + (isRC ? 0.24 : -0.28) * ease;
+            legSwing = phase === 'PLANT_KICK' ? -1.15 : Math.sin(sp * Math.PI * 7) * 0.85;
+            torsoLean = phase === 'PLANT_KICK' ? (game.aim.controlCurveMode ? 0.25 : -0.1) : 0.24;
+          }
+        } else if (game.state === 'FLIGHT' || game.state === 'RESULT') {
+          phase = 'FOLLOW';
+          backDist = 0.15; sideDist = isRC ? 0.22 : -0.22; legSwing = 0.95;
+          if (game.emotion.type === 'SIUUU') {
+            phase = 'SIUUU';
+            const et = Math.min(1, game.emotion.timer / 0.9);
+            jumpY = Math.sin(et * Math.PI) * 0.95;
+          } else if (game.emotion.type === 'AGONY_HEAD' || game.emotion.type === 'RAGE_GRASS') {
+            phase = game.emotion.type;
+          }
+        }
+
+        const wx = bx - dirX * backDist + rightX * sideDist;
+        const wz = bz - dirZ * backDist + rightZ * sideDist;
+        return {
+          x: wx, y: jumpY, z: wz,
+          headX: wx, headY: 1.70 + jumpY, headZ: wz,
+          phase, legSwing, lateralLegL: 0, lateralLegR: 0, bodyTilt: 0, torsoLean, headRoll: 0
+        };
+      }
+
+      function drawAnatomicalHuman(opts) {
+        const {
+          x, y = 0, z, isRearView, jerseyColor, shortsColor, socksColor, skinColor = '#d99b72',
+          hairStyle = 'CR7_FADE', number = '7', nameText = 'RONALDO', isCR7 = false,
+          legSwing = 0, lateralLegL = 0, lateralLegR = 0, bodyTilt = 0,
+          armSpread = 0.22, routineShortsPull = 0,
+          emotionPhase = 'NONE', diveAngle = 0, isControlCurvePose = false, roleBadge = '', showBreath = false
+        } = opts;
+
+        const baseP = project(x, y, z);
+        const topP = project(x, y + 1.82, z);
+        if (!baseP.visible || !topP.visible) return;
+        const h = Math.abs(baseP.y - topP.y);
+        if (h < 6) return;
+        const u = h / 1.82;
+
+        ctx.save();
+        ctx.translate(baseP.x, baseP.y);
+        const totalTilt = diveAngle + bodyTilt;
+        if (Math.abs(totalTilt) > 0.01) {
+          ctx.translate(0, -0.95 * u);
+          ctx.rotate(totalTilt);
+          ctx.translate(0, 0.95 * u);
+        }
+
+        const isKneeling = (emotionPhase === 'AGONY_HEAD' || emotionPhase === 'RAGE_GRASS');
+        const hipY = isKneeling ? -0.58 * u : -0.92 * u;
+        const shoulderY = hipY - (isKneeling ? 0.52 : 0.56) * u;
+        const headY = shoulderY - 0.24 * u;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 0.36 * u, 0.11 * u, 0, 0, Math.PI * 2); ctx.fill();
+
+        // LEGS (With realistic lateral reach for Double Touch & Scissors step-overs)
+        [-1, 1].forEach((side) => {
+          const hipX = side * 0.145 * u;
+          const swing = side === 1 ? legSwing : -legSwing * 0.72;
+          const latShift = (side === -1 ? lateralLegL : lateralLegR) * u;
+          const kneeX = hipX + (isControlCurvePose && side === 1 ? 0.18 * u : side * 0.03 * u) + latShift * 0.65;
+          const kneeY = hipY + 0.42 * u - Math.max(0, swing) * 0.16 * u;
+          const footX = kneeX + (isControlCurvePose && side === 1 ? 0.26 * u : swing * 0.11 * u) + latShift;
+          const footY = isKneeling ? -0.05 * u : -Math.max(0, swing * 0.22) * u - Math.abs(latShift) * 0.18;
+
+          const shortsBottomY = hipY + (0.23 - routineShortsPull * 0.08) * u;
+          ctx.strokeStyle = shortsColor; ctx.lineWidth = 0.195 * u; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX * 0.9, shortsBottomY); ctx.stroke();
+
+          ctx.strokeStyle = skinColor; ctx.lineWidth = 0.16 * u;
+          ctx.beginPath(); ctx.moveTo(kneeX * 0.9, shortsBottomY); ctx.lineTo(kneeX, kneeY); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 0.042 * u;
+          ctx.beginPath(); ctx.moveTo(kneeX * 0.92, shortsBottomY + 0.03 * u); ctx.lineTo(kneeX, kneeY - 0.03 * u); ctx.stroke();
+
+          ctx.strokeStyle = socksColor; ctx.lineWidth = 0.132 * u;
+          ctx.beginPath(); ctx.moveTo(kneeX, kneeY); ctx.lineTo(footX, footY - 0.05 * u); ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.ellipse(footX, footY - 0.03 * u, 0.088 * u, 0.052 * u, 0, 0, Math.PI * 2); ctx.fill();
+          if (isRearView) {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(footX - 0.04 * u, footY - 0.04 * u, 0.08 * u, 0.035 * u);
+          }
+        });
+
+        ctx.fillStyle = shortsColor;
+        ctx.beginPath(); ctx.roundRect(-0.245 * u, hipY - 0.08 * u, 0.49 * u, 0.24 * u, 0.06 * u); ctx.fill();
+
+        const shHalfW = 0.32 * u, waistHalfW = 0.215 * u;
+        const grad = ctx.createLinearGradient(-shHalfW, shoulderY, shHalfW, hipY);
+        grad.addColorStop(0, jerseyColor); grad.addColorStop(0.55, jerseyColor); grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(-shHalfW, shoulderY); ctx.lineTo(shHalfW, shoulderY);
+        ctx.lineTo(waistHalfW, hipY); ctx.lineTo(-waistHalfW, hipY);
+        ctx.closePath(); ctx.fill();
+
+        [-1, 1].forEach((side) => {
+          const sx = side * shHalfW;
+          let handX = sx + side * (0.14 + armSpread * 0.35) * u;
+          let handY = hipY + 0.05 * u - (side * legSwing * 0.08 * u);
+          if (routineShortsPull > 0.1) { handX = side * 0.19 * u; handY = hipY + 0.12 * u; }
+          else if (emotionPhase === 'AGONY_HEAD') { handX = side * 0.09 * u; handY = headY - 0.02 * u; }
+          else if (emotionPhase === 'RAGE_GRASS') { handX = side * 0.15 * u; handY = -0.05 * u; }
+          else if (emotionPhase === 'SIUUU') { handX = side * 0.38 * u; handY = hipY + 0.14 * u; }
+
+          ctx.strokeStyle = jerseyColor; ctx.lineWidth = 0.125 * u; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(sx, shoulderY + 0.04 * u); ctx.lineTo(handX, handY); ctx.stroke();
+          if (isCR7 && side === -1) {
+            ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 0.135 * u;
+            ctx.beginPath();
+            ctx.moveTo(sx * 0.95, shoulderY + 0.14 * u);
+            ctx.lineTo(sx * 0.9 + (handX - sx) * 0.35, shoulderY + 0.21 * u);
+            ctx.stroke();
+          }
+          ctx.fillStyle = skinColor;
+          ctx.beginPath(); ctx.arc(handX, handY, 0.055 * u, 0, Math.PI * 2); ctx.fill();
+        });
+
+        if (showBreath) {
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.38)';
+          ctx.beginPath();
+          ctx.arc(0.18 * u, headY - 0.03 * u, 0.09 * u, 0, Math.PI * 2);
+          ctx.arc(0.26 * u, headY - 0.08 * u, 0.12 * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (isRearView) {
+          ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 0.032 * u;
+          ctx.beginPath(); ctx.moveTo(0, shoulderY + 0.06 * u); ctx.lineTo(0, hipY - 0.06 * u); ctx.stroke();
+
+          if (u > 13) {
+            ctx.fillStyle = isCR7 ? '#fde047' : '#15803d';
+            ctx.font = `900 ${Math.max(8, Math.round(0.11 * u))}px "Orbitron", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(nameText, 0, shoulderY + 0.16 * u);
+            ctx.font = `900 ${Math.max(11, Math.round(0.28 * u))}px "Orbitron", sans-serif`;
+            ctx.fillText(String(number), 0, shoulderY + 0.43 * u);
+          }
+
+          ctx.fillStyle = skinColor;
+          ctx.fillRect(-0.065 * u, headY + 0.05 * u, 0.13 * u, 0.12 * u);
+          ctx.beginPath();
+          ctx.arc(-0.13 * u, headY, 0.032 * u, 0, Math.PI * 2);
+          ctx.arc(0.13 * u, headY, 0.032 * u, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = skinColor;
+          ctx.beginPath(); ctx.arc(0, headY, 0.135 * u, 0, Math.PI * 2); ctx.fill();
+
+          if (hairStyle === 'CR7_FADE') {
+            ctx.fillStyle = '#111827';
+            ctx.beginPath(); ctx.arc(0, headY - 0.02 * u, 0.138 * u, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+            ctx.fillStyle = 'rgba(17, 24, 39, 0.68)';
+            ctx.beginPath(); ctx.roundRect(-0.11 * u, headY - 0.02 * u, 0.22 * u, 0.11 * u, 0.04 * u); ctx.fill();
+          } else if (hairStyle === 'BALD') {
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            ctx.beginPath(); ctx.arc(-0.04 * u, headY - 0.05 * u, 0.05 * u, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.arc(0, headY - 0.01 * u, 0.14 * u, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          if (u > 13 && number) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${Math.max(9, Math.round(0.2 * u))}px "Orbitron", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(String(number), 0, shoulderY + 0.34 * u);
+          }
+          ctx.fillStyle = skinColor;
+          ctx.fillRect(-0.06 * u, headY + 0.05 * u, 0.12 * u, 0.11 * u);
+          ctx.beginPath(); ctx.arc(0, headY, 0.135 * u, 0, Math.PI * 2); ctx.fill();
+
+          if (hairStyle !== 'BALD') {
+            ctx.fillStyle = hairStyle === 'AFRO' ? '#1c1917' : '#0f172a';
+            const hr = hairStyle === 'AFRO' ? 0.18 * u : 0.138 * u;
+            ctx.beginPath(); ctx.arc(0, headY - 0.03 * u, hr, Math.PI, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-0.048 * u, headY - 0.01 * u, 0.018 * u, 0, Math.PI * 2);
+          ctx.arc(0.048 * u, headY - 0.01 * u, 0.018 * u, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 0.016 * u;
+          ctx.beginPath();
+          ctx.moveTo(-0.075 * u, headY - 0.04 * u); ctx.lineTo(-0.02 * u, headY - 0.03 * u);
+          ctx.moveTo(0.075 * u, headY - 0.04 * u); ctx.lineTo(0.02 * u, headY - 0.03 * u);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-0.035 * u, headY + 0.055 * u); ctx.lineTo(0.035 * u, headY + 0.055 * u);
+          ctx.stroke();
+        }
+
+        if (roleBadge && u > 12) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = roleBadge.includes('崩れ') ? '#facc15' : '#38bdf8'; ctx.lineWidth = 1;
+          ctx.font = '800 9px "Noto Sans JP", sans-serif';
+          const bw = ctx.measureText(roleBadge).width + 10;
+          ctx.beginPath(); ctx.roundRect(-bw * 0.5, headY - 0.25 * u - 14, bw, 15, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = roleBadge.includes('崩れ') ? '#fef08a' : '#e0f2fe'; ctx.textAlign = 'center';
+          ctx.fillText(roleBadge, 0, headY - 0.25 * u - 3);
+        }
+
+        ctx.restore();
+      }
+
+      // 7. GOALKEEPER VIEW SILHOUETTE & DETAILED 5-FINGER PRO GLOVES
+      function drawGoalkeeperPlayerView() {
+        const gx = game.glove.x, gy = game.glove.y;
+        const bodyCenterP = project(gx * 0.72, Math.max(0.85, gy - 0.18), 0.28);
+        const headP = project(gx * 0.85, Math.max(1.1, gy + 0.26), 0.26);
+        const footLP = project(gx * 0.45 + 0.26, 0.05, 0.3);
+        const footRP = project(gx * 0.45 - 0.26, 0.05, 0.3);
+
+        if (bodyCenterP.visible && headP.visible) {
+          const s = headP.scale;
+          const leanAngle = (game.glove.screenX / GOAL_HALF_W) * 0.38;
+          ctx.save();
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+          ctx.lineWidth = 2;
+
+          if (footLP.visible && footRP.visible) {
+            ctx.beginPath();
+            ctx.moveTo(bodyCenterP.x - s * 0.14, bodyCenterP.y + s * 0.22);
+            ctx.lineTo(footLP.x, footLP.y);
+            ctx.moveTo(bodyCenterP.x + s * 0.14, bodyCenterP.y + s * 0.22);
+            ctx.lineTo(footRP.x, footRP.y);
+            ctx.stroke();
+          }
+
+          ctx.save();
+          ctx.translate(bodyCenterP.x, bodyCenterP.y);
+          ctx.rotate(leanAngle);
+          ctx.beginPath();
+          ctx.roundRect(-s * 0.28, -s * 0.26, s * 0.56, s * 0.54, 12);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(headP.x, headP.y, s * 0.15, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+
+          [{ ox: 0.32, isLeftScreen: true }, { ox: -0.32, isLeftScreen: false }].forEach((hand) => {
+            const gp = project(gx + hand.ox, gy, 0.20);
+            if (!gp.visible) return;
+            const gr = Math.max(14, gp.scale * 0.17);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = Math.max(4, gr * 0.38);
+            ctx.beginPath();
+            ctx.moveTo(bodyCenterP.x + (hand.isLeftScreen ? -s * 0.25 : s * 0.25), bodyCenterP.y - s * 0.16);
+            ctx.lineTo(gp.x, gp.y);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(gp.x, gp.y);
+            const tilt = (hand.isLeftScreen ? -0.18 : 0.18) + leanAngle * 0.45;
+            ctx.rotate(tilt);
+
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(0, 0, gr * 1.15, 0, Math.PI * 2); ctx.stroke();
+
+            const fingerAngles = [-0.46, -0.16, 0.12, 0.38];
+            const fingerLens = [0.88, 1.0, 0.96, 0.78];
+            fingerAngles.forEach((fa, idx) => {
+              ctx.save();
+              ctx.rotate(fa);
+              ctx.fillStyle = '#f8fafc';
+              ctx.strokeStyle = '#0284c7';
+              ctx.lineWidth = 1.5;
+              const fw = gr * 0.26, fh = gr * fingerLens[idx];
+              ctx.beginPath(); ctx.roundRect(-fw * 0.5, -gr * 0.2 - fh, fw, fh, fw * 0.45);
+              ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#f59e0b';
+              ctx.fillRect(-fw * 0.35, -gr * 0.2 - fh * 0.75, fw * 0.7, fh * 0.22);
+              ctx.restore();
+            });
+
+            ctx.save();
+            const thumbSide = hand.isLeftScreen ? 1 : -1;
+            ctx.rotate(thumbSide * 0.88);
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(-gr * 0.13, -gr * 0.78, gr * 0.26, gr * 0.68, gr * 0.12);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+
+            const palmG = ctx.createRadialGradient(0, 0, gr * 0.1, 0, 0, gr * 0.65);
+            palmG.addColorStop(0, '#fef08a'); palmG.addColorStop(0.7, '#f59e0b'); palmG.addColorStop(1, '#0284c7');
+            ctx.fillStyle = palmG; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(-gr * 0.46, -gr * 0.32, gr * 0.92, gr * 0.68, gr * 0.22);
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8';
+            ctx.beginPath(); ctx.roundRect(-gr * 0.38, gr * 0.32, gr * 0.76, gr * 0.24, 4);
+            ctx.fill(); ctx.stroke();
+
+            ctx.restore();
+          });
+
+          ctx.restore();
+        }
+      }
+
+      // 8. ULTRA-REALISTIC HIGH-DPI STADIUM & SCENE RENDERER
+      function renderScene() {
+        ctx.clearRect(0, 0, vw, vh);
+
+        const skyG = ctx.createLinearGradient(0, 0, 0, vh * 0.54);
+        skyG.addColorStop(0, '#01040d'); skyG.addColorStop(0.55, '#071126'); skyG.addColorStop(1, '#0c213b');
+        ctx.fillStyle = skyG; ctx.fillRect(0, 0, vw, vh);
+
+        [[-38, 28, -10], [38, 28, -10], [-42, 30, 105], [42, 30, 105]].forEach(([lx, ly, lz]) => {
+          const lp = project(lx, ly, lz);
+          if (!lp.visible) return;
+          const pitchCenter = project(0, 0, 22);
+          if (pitchCenter.visible) {
+            const beamG = ctx.createLinearGradient(lp.x, lp.y, pitchCenter.x, pitchCenter.y);
+            beamG.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+            beamG.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+            ctx.fillStyle = beamG;
+            ctx.beginPath();
+            ctx.moveTo(lp.x - 18, lp.y); ctx.lineTo(lp.x + 18, lp.y);
+            ctx.lineTo(pitchCenter.x + 180, pitchCenter.y); ctx.lineTo(pitchCenter.x - 180, pitchCenter.y);
+            ctx.closePath(); ctx.fill();
+          }
+          const g = ctx.createRadialGradient(lp.x, lp.y, 3, lp.x, lp.y, 130);
+          g.addColorStop(0, 'rgba(255,255,255,0.98)');
+          g.addColorStop(0.25, 'rgba(186,230,253,0.42)');
+          g.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lp.x, lp.y, 130, 0, Math.PI * 2); ctx.fill();
+        });
+
+        const stL = project(-46, 14, -14), stR = project(46, 14, -14), stB = project(0, 0, -6);
+        if (stL.visible && stR.visible && stB.visible) {
+          ctx.fillStyle = 'rgba(9, 14, 28, 0.92)';
+          ctx.fillRect(Math.min(stL.x, stR.x), stL.y, Math.abs(stR.x - stL.x), Math.abs(stB.y - stL.y));
+          game.stadiumSeats.forEach((seat) => {
+            const sp = project(seat.x, seat.y, seat.z);
+            if (sp.visible) {
+              ctx.fillStyle = seat.color;
+              ctx.globalAlpha = 0.35;
+              ctx.beginPath(); ctx.arc(sp.x, sp.y, Math.max(1.2, sp.scale * 0.16), 0, Math.PI * 2); ctx.fill();
+            }
+          });
+          ctx.globalAlpha = 1.0;
+        }
+
+        const adL = project(-26, 1.15, -4.2), adR = project(26, 1.15, -4.2), adB = project(0, 0, -4.2);
+        if (adL.visible && adR.visible && adB.visible) {
+          const aw = Math.abs(adR.x - adL.x), ah = Math.max(8, Math.abs(adB.y - adL.y));
+          const ax = Math.min(adL.x, adR.x);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.95)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)'; ctx.lineWidth = 1.5;
+          ctx.fillRect(ax, adL.y, aw, ah); ctx.strokeRect(ax, adL.y, aw, ah);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = `900 ${Math.max(7, Math.round(ah * 0.55))}px "Orbitron", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('CREATED BY HALK725   •   CR7 & ROBERTO CARLOS SIGNATURE EDITION   •   CREATED BY HALK725', (adL.x + adR.x) * 0.5, adL.y + ah * 0.72);
+        }
+
+        const jbL = project(-13, 15.8, -14), jbR = project(13, 15.8, -14), jbB = project(0, 10.4, -14);
+        if (jbL.visible && jbR.visible && jbB.visible) {
+          const w = Math.abs(jbR.x - jbL.x), h = Math.abs(jbB.y - jbL.y);
+          ctx.fillStyle = 'rgba(10, 18, 36, 0.96)';
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(Math.min(jbL.x, jbR.x), jbL.y, w, h, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = `900 ${Math.max(8, Math.round(h * 0.25))}px "Orbitron", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('CREATED BY HALK725', (jbL.x + jbR.x) * 0.5, jbL.y + h * 0.45);
+          ctx.fillStyle = '#fde047';
+          ctx.font = `900 ${Math.max(7, Math.round(h * 0.21))}px "Orbitron", sans-serif`;
+          ctx.fillText(game.aim.controlCurveMode ? 'CONTROL CURVE (MAX 80 KM/H)' : 'PRO STADIUM (MAX 120 KM/H)', (jbL.x + jbR.x) * 0.5, jbL.y + h * 0.8);
+        }
+
+        if (game.flashEnabled) {
+          const now = performance.now() * 0.001;
+          game.crowdFlashes.forEach((f) => {
+            const v = Math.sin(now * f.speed + f.phase);
+            if (v > 0.92) {
+              const fp = project(f.x, f.y, f.z);
+              if (fp.visible) {
+                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx.beginPath(); ctx.arc(fp.x, fp.y, 3.5, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          });
+        }
+
+        for (let z = 0; z < PITCH_FULL_Z; z += 5) {
+          const p1 = project(-PITCH_HALF_W, 0, z), p2 = project(PITCH_HALF_W, 0, z);
+          const p3 = project(PITCH_HALF_W, 0, z + 5), p4 = project(-PITCH_HALF_W, 0, z + 5);
+          if (p1.visible || p2.visible || p3.visible || p4.visible) {
+            ctx.fillStyle = (Math.floor(z / 5) % 2 === 0) ? '#065f46' : '#047857';
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+
+        function drawPitchLine(x1, z1, x2, z2, alpha = 0.72) {
+          const a = project(x1, 0.01, z1), b = project(x2, 0.01, z2);
+          if (!a.visible || !b.visible) return;
+          ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        drawPitchLine(-PITCH_HALF_W, 0, PITCH_HALF_W, 0, 0.85);
+        drawPitchLine(-PITCH_HALF_W, PITCH_FULL_Z, PITCH_HALF_W, PITCH_FULL_Z, 0.5);
+        drawPitchLine(-PITCH_HALF_W, 0, -PITCH_HALF_W, PITCH_FULL_Z, 0.65);
+        drawPitchLine(PITCH_HALF_W, 0, PITCH_HALF_W, PITCH_FULL_Z, 0.65);
+        drawPitchLine(-PITCH_HALF_W, PITCH_HALF_LINE_Z, PITCH_HALF_W, PITCH_HALF_LINE_Z, 0.78);
+        ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 1.8; ctx.beginPath();
+        for (let i = 0; i <= 28; i++) {
+          const ang = (i / 28) * Math.PI * 2;
+          const cp = project(Math.cos(ang) * 9.15, 0.02, PITCH_HALF_LINE_Z + Math.sin(ang) * 9.15);
+          if (cp.visible) { if (i === 0) ctx.moveTo(cp.x, cp.y); else ctx.lineTo(cp.x, cp.y); }
+        }
+        ctx.stroke();
+        drawPitchLine(-9.16, 0, -9.16, 5.5, 0.78);
+        drawPitchLine(9.16, 0, 9.16, 5.5, 0.78);
+        drawPitchLine(-9.16, 5.5, 9.16, 5.5, 0.78);
+        drawPitchLine(-PA_HALF_W, 0, -PA_HALF_W, PA_DEPTH_Z, 0.85);
+        drawPitchLine(PA_HALF_W, 0, PA_HALF_W, PA_DEPTH_Z, 0.85);
+        drawPitchLine(-PA_HALF_W, PA_DEPTH_Z, PA_HALF_W, PA_DEPTH_Z, 0.85);
+        drawPitchLine(-PA_HALF_W, PITCH_FULL_Z - PA_DEPTH_Z, PA_HALF_W, PITCH_FULL_Z - PA_DEPTH_Z, 0.5);
+
+        const s = game.shot;
+        if (!game.dribbleEnabled && s) {
+          const spSpot = project(s.startX, 0.02, s.startZ);
+          if (spSpot.visible) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(spSpot.x, spSpot.y, Math.max(4, spSpot.scale * 0.25), 0, Math.PI * 2); ctx.stroke();
+          }
+          if (game.wallEnabled && s.wallCount > 0) {
+            drawPitchLine(s.wallCenterX - s.wallHalfSpan - 0.35, s.wallZ, s.wallCenterX + s.wallHalfSpan + 0.35, s.wallZ, 0.75);
+          }
+        }
+
+        const gFL = project(-GOAL_HALF_W, 0, 0), gFR = project(GOAL_HALF_W, 0, 0);
+        const gTL = project(-GOAL_HALF_W, GOAL_H, 0), gTR = project(GOAL_HALF_W, GOAL_H, 0);
+        if (gFL.visible && gFR.visible && gTL.visible && gTR.visible) {
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)'; ctx.lineWidth = 1;
+          for (let i = 0; i <= 14; i++) {
+            const rx = -GOAL_HALF_W + (i / 14) * (GOAL_HALF_W * 2);
+            const deformZ = -GOAL_DEPTH - (game.netImpact.power > 0.01 ? Math.exp(-Math.pow(rx - game.netImpact.x, 2)) * game.netImpact.power : 0);
+            const pTop = project(rx, GOAL_H, 0), pBackTop = project(rx, GOAL_H, deformZ), pBackBot = project(rx, 0, deformZ);
+            if (pTop.visible && pBackTop.visible && pBackBot.visible) {
+              ctx.beginPath(); ctx.moveTo(pTop.x, pTop.y); ctx.lineTo(pBackTop.x, pBackTop.y); ctx.lineTo(pBackBot.x, pBackBot.y); ctx.stroke();
+            }
+          }
+          for (let j = 1; j <= 5; j++) {
+            const ry = (j / 5) * GOAL_H;
+            const pL = project(-GOAL_HALF_W, ry, -GOAL_DEPTH), pR = project(GOAL_HALF_W, ry, -GOAL_DEPTH);
+            if (pL.visible && pR.visible) {
+              ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y); ctx.stroke();
+            }
+          }
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3.5, gTL.scale * 0.125); ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(gFL.x, gFL.y); ctx.lineTo(gTL.x, gTL.y);
+          ctx.lineTo(gTR.x, gTR.y); ctx.lineTo(gFR.x, gFR.y);
+          ctx.stroke();
+        }
+
+        const drawList = [];
+
+        // 1) Goalkeeper
+        if (isStrikerCtrl() || game.state === 'REPLAY') {
+          const gk = GK_LEVELS[game.gkLevel] || GK_LEVELS[1];
+          drawList.push({
+            z: 0.35,
+            draw: () => {
+              drawAnatomicalHuman({
+                x: game.aiGk.x, y: Math.max(0, (game.aiGk.y - 1.15) * 0.45), z: 0.35,
+                isRearView: false,
+                jerseyColor: gk.jersey, shortsColor: '#0f172a', socksColor: gk.jersey,
+                hairStyle: 'SHORT', number: '1', nameText: gk.shortName,
+                armSpread: 0.65, diveAngle: game.aiGk.diveDir * game.aiGk.diveProgress * 1.12
+              });
+            }
+          });
+        } else {
+          drawList.push({ z: 0.25, draw: drawGoalkeeperPlayerView });
+        }
+
+        // 2) Defensive Wall
+        if (game.wallEnabled && !game.dribbleEnabled && s && s.wallCount > 0) {
+          const jumpY = (game.state === 'FLIGHT' && s.elapsed > 0.1) ? Math.sin(Math.min(1, s.elapsed * 3.2) * Math.PI) * s.wallJump : 0;
+          for (let i = 0; i < s.wallCount; i++) {
+            const wx = s.wallCenterX - s.wallHalfSpan + (i / Math.max(1, s.wallCount - 1)) * (s.wallHalfSpan * 2);
+            drawList.push({
+              z: s.wallZ,
+              draw: () => {
+                drawAnatomicalHuman({
+                  x: wx, y: jumpY, z: s.wallZ,
+                  isRearView: !isStrikerCtrl(),
+                  jerseyColor: '#f8fafc', shortsColor: '#1e293b', socksColor: '#f8fafc',
+                  hairStyle: i % 2 === 0 ? 'AFRO' : 'SHORT', number: String(4 + i), nameText: 'WALL',
+                  armSpread: 0.05
+                });
+              }
+            });
+          }
+        }
+
+        // 3) Sequential 1-2 Defenders (Speed = 1/2 of player speed)
+        if (game.dribbleEnabled && game.dribble.defenders.length > 0) {
+          game.dribble.defenders.forEach((df, idx) => {
+            drawList.push({
+              z: df.z,
+              draw: () => {
+                const badgeText = df.stunnedTimer > 0
+                  ? '⚡ フェイントで体勢崩れ！'
+                  : (df.beaten ? '突破済' : (idx === 0 ? '1st DF (対応中)' : (game.dribble.defenders[0].beaten ? '2nd DF (対応中)' : '2nd DF (カバー待機)')));
+                drawAnatomicalHuman({
+                  x: df.x, y: 0, z: df.z,
+                  isRearView: !isStrikerCtrl(),
+                  jerseyColor: '#f8fafc', shortsColor: '#0f172a', socksColor: '#e2e8f0',
+                  hairStyle: df.num % 2 === 0 ? 'SHORT' : 'AFRO', number: String(df.num), nameText: 'DEF',
+                  legSwing: Math.sin(df.animPhase) * 0.7, armSpread: df.stunnedTimer > 0 ? 0.65 : 0.32,
+                  bodyTilt: df.bodyLean || 0,
+                  roleBadge: badgeText
+                });
+              }
+            });
+          });
+        }
+
+        // 4) Kicker (CR7 #7 or Roberto Carlos #3) in 100% Rear View from striker camera
+        if (!game.firstPerson) {
+          const kp = getKickerWorldPose();
+          const isCR7 = game.kickerType === 'CR7';
+          const pull = (isCR7 && game.state === 'READY' && game.routine.timer > 0.7) ? Math.sin(game.routine.timer * 3) * 0.85 : 0;
+          const showBreath = (isCR7 && game.state === 'READY' && game.routine.timer > 0.25 && game.routine.timer < 1.3);
+          drawList.push({
+            z: kp.z,
+            draw: () => {
+              drawAnatomicalHuman({
+                x: kp.x, y: kp.y, z: kp.z,
+                isRearView: isStrikerCtrl(),
+                jerseyColor: isCR7 ? '#b91c1c' : '#facc15',
+                shortsColor: isCR7 ? '#991b1b' : '#1d4ed8',
+                socksColor: isCR7 ? '#15803d' : '#f8fafc',
+                skinColor: isCR7 ? '#d99b72' : '#8d5524',
+                hairStyle: isCR7 ? 'CR7_FADE' : 'BALD',
+                number: isCR7 ? '7' : '3',
+                nameText: isCR7 ? 'RONALDO' : 'R. CARLOS',
+                isCR7,
+                legSwing: kp.legSwing,
+                lateralLegL: kp.lateralLegL || 0,
+                lateralLegR: kp.lateralLegR || 0,
+                bodyTilt: kp.bodyTilt || 0,
+                armSpread: kp.phase === 'STANCE' ? 0.35 : 0.25,
+                routineShortsPull: Math.max(0, pull),
+                emotionPhase: kp.phase,
+                isControlCurvePose: game.aim.controlCurveMode && kp.phase === 'PLANT_KICK',
+                showBreath
+              });
+
+              const hp = project(kp.headX, kp.headY + 0.24, kp.headZ);
+              if (hp.visible && game.emotion.timer > 0 && game.emotion.label) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(10, 18, 36, 0.92)';
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5;
+                ctx.font = '800 11px "Noto Sans JP", sans-serif';
+                const tw = ctx.measureText(game.emotion.label).width + 16;
+                ctx.beginPath(); ctx.roundRect(hp.x - tw * 0.5, hp.y - 22, tw, 20, 999); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fef08a'; ctx.textAlign = 'center';
+                ctx.fillText(game.emotion.label, hp.x, hp.y - 8);
+                ctx.restore();
+              }
+            }
+          });
+        }
+
+        // 5) Soccer Ball (Uses dynamic dribble ball coordinates during dribbling!)
+        const bx = (game.state === 'FLIGHT' || game.state === 'REPLAY' || game.state === 'RESULT') && s
+          ? s.x : (game.dribbleEnabled ? game.dribble.ballX : game.fkSpot.x);
+        const by = (game.state === 'FLIGHT' || game.state === 'REPLAY' || game.state === 'RESULT') && s
+          ? s.y : (game.dribbleEnabled ? game.dribble.ballY : BALL_R);
+        const bz = (game.state === 'FLIGHT' || game.state === 'REPLAY' || game.state === 'RESULT') && s
+          ? s.z : (game.dribbleEnabled ? game.dribble.ballZ : game.fkSpot.z);
+
+        if (isStrikerCtrl() && game.state === 'READY' && s) {
+          applyStrikerAimToShot();
+          ctx.save();
+          ctx.strokeStyle = game.aim.controlCurveMode ? 'rgba(56, 189, 248, 0.85)' : 'rgba(250, 204, 21, 0.72)';
+          ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          for (let i = 0; i <= 18; i++) {
+            const pos = evaluateTrajectoryAt(s, i / 18);
+            const pp = project(pos.x, pos.y, pos.z);
+            if (pp.visible) { if (i === 0) ctx.moveTo(pp.x, pp.y); else ctx.lineTo(pp.x, pp.y); }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawList.push({
+          z: bz,
+          draw: () => {
+            if (s && s.trail.length > 1) {
+              ctx.save();
+              ctx.strokeStyle = s.trailColor || '#38bdf8';
+              ctx.lineWidth = 3; ctx.beginPath();
+              s.trail.forEach((pt, idx) => {
+                const tp = project(pt.x, pt.y, pt.z);
+                if (tp.visible) { if (idx === 0) ctx.moveTo(tp.x, tp.y); else ctx.lineTo(tp.x, tp.y); }
+              });
+              ctx.stroke();
+              ctx.restore();
+            }
+            const bp = project(bx, by, bz);
+            if (bp.visible) {
+              const r = Math.max(4, bp.scale * BALL_R);
+              // Touch ripple ring when foot taps the ball during dribble
+              if (game.dribbleEnabled && game.dribble.touchPulse > 0) {
+                ctx.strokeStyle = `rgba(56, 189, 248, ${game.dribble.touchPulse})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(bp.x, bp.y, r * (1.2 + (1 - game.dribble.touchPulse) * 1.1), 0, Math.PI * 2);
+                ctx.stroke();
+              }
+              const bg = ctx.createRadialGradient(bp.x - r * 0.3, bp.y - r * 0.3, r * 0.1, bp.x, bp.y, r);
+              bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.7, '#e2e8f0'); bg.addColorStop(1, '#334155');
+              ctx.fillStyle = bg;
+              ctx.beginPath(); ctx.arc(bp.x, bp.y, r, 0, Math.PI * 2); ctx.fill();
+              const rollAng = (game.state === 'FLIGHT' && s) ? s.rollAngle : game.dribble.ballRoll;
+              ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1, r * 0.18);
+              ctx.beginPath(); ctx.arc(bp.x, bp.y, r * 0.55, rollAng, rollAng + Math.PI * 1.3); ctx.stroke();
+            }
+          }
+        });
+
+        game.particles.forEach((pt) => {
+          const pp = project(pt.x, pt.y, pt.z);
+          if (pp.visible) {
+            ctx.fillStyle = pt.color;
+            ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+            ctx.beginPath(); ctx.arc(pp.x, pp.y, pt.size, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        ctx.globalAlpha = 1.0;
+
+        drawList.sort((a, b) => Math.abs(b.z - cam.z) - Math.abs(a.z - cam.z));
+        drawList.forEach((item) => item.draw());
+
+        if (game.bulletTime.active) {
+          ctx.save();
+          const zg = ctx.createRadialGradient(vw * 0.5, vh * 0.5, vh * 0.25, vw * 0.5, vh * 0.5, vw * 0.65);
+          zg.addColorStop(0, 'rgba(56, 189, 248, 0.0)');
+          zg.addColorStop(1, 'rgba(2, 132, 199, 0.28)');
+          ctx.fillStyle = zg;
+          ctx.fillRect(0, 0, vw, vh);
+          ctx.restore();
+        }
+
+        if (game.dribbleEnabled && game.dribble.swiping) {
+          drawSwipeGuide(game.dribble.startSX, game.dribble.startSY, game.dribble.curSX, game.dribble.curSY, '#34d399');
+        } else if (!isStrikerCtrl() && game.glove.swiping) {
+          drawSwipeGuide(game.glove.startSX, game.glove.startSY, game.glove.curSX, game.glove.curSY, '#38bdf8');
+        }
+      }
+
+      function drawSwipeGuide(x1, y1, x2, y2, color) {
+        ctx.save();
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const isDribbleBurst = game.dribbleEnabled && isStrikerCtrl() && dist >= 56;
+        const activeColor = isDribbleBurst ? '#fde047' : color;
+        ctx.strokeStyle = activeColor; ctx.fillStyle = activeColor; ctx.lineWidth = isDribbleBurst ? 3.8 : 3;
+        ctx.beginPath(); ctx.arc(x1, y1, 16, 0, Math.PI * 2); ctx.stroke();
+        if (game.dribbleEnabled && isStrikerCtrl()) {
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(x1, y1, 56, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.strokeStyle = activeColor; ctx.lineWidth = isDribbleBurst ? 3.8 : 3;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        if (dist > 10) {
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - Math.cos(ang - 0.45) * 14, y2 - Math.sin(ang - 0.45) * 14);
+          ctx.lineTo(x2 - Math.cos(ang + 0.45) * 14, y2 - Math.sin(ang + 0.45) * 14);
+          ctx.closePath(); ctx.fill();
+          if (game.dribbleEnabled && isStrikerCtrl()) {
+            ctx.font = '900 10px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = isDribbleBurst ? '#fef08a' : '#a7f3d0';
+            ctx.fillText(isDribbleBurst ? '⚡ 急加速ダッシュ' : '👟 低速キープ', x2, y2 - 14);
+          }
+        }
+        ctx.restore();
+      }
+
+      // 9. SKILL MOVES ("⚡ ダブルタッチ", "🌀 シザース", "🌪️ ルーレット") & REALISTIC DRIBBLE PHYSICS
+      window.triggerSkillMove = (skillType) => {
+        sfx.init();
+        if (!game.dribbleEnabled) {
+          game.dribbleEnabled = true;
+          if (game.fkSpot.z < 30) game.fkSpot.z = 46.0;
+          prepareRound();
+        }
+        if (game.state !== 'READY') return;
+        const sk = game.dribble.skill;
+        if (sk.timer > 0.08) return; // prevent spamming mid-skill
+
+        // Decide lateral breakthrough direction: away from nearest defender in front, or in current swipe direction
+        let dir = game.dribble.dirX !== 0 ? Math.sign(game.dribble.dirX) : 1;
+        const activeDf = game.dribble.defenders.find((d) => !d.beaten && d.z < game.dribble.z + 1.5);
+        if (activeDf && Math.abs(game.dribble.dirX) < 0.25) {
+          dir = (game.dribble.x >= activeDf.x) ? 1 : -1;
+        }
+
+        sk.type = skillType;
+        sk.dir = dir || 1;
+        sk.startX = game.dribble.x;
+        sk.startZ = game.dribble.z;
+
+        if (skillType === 'DOUBLE_TOUCH') {
+          sk.duration = 0.34;
+          sk.timer = sk.duration;
+          sfx.doubleTouchSound();
+          spawnTurfParticles(game.dribble.ballX, 0.05, game.dribble.ballZ, 10, false);
+          triggerEmotion('FOCUS', '⚡ ダブルタッチ!!');
+        } else if (skillType === 'ROULETTE') {
+          sk.duration = 0.42;
+          sk.timer = sk.duration;
+          sfx.rouletteSound();
+          spawnTurfParticles(game.dribble.ballX, 0.05, game.dribble.ballZ, 14, false);
+          triggerEmotion('FOCUS', '🌪️ マルセイユ・ルーレット!!');
+        } else {
+          sk.duration = 0.44;
+          sk.timer = sk.duration;
+          sfx.scissorsWhoosh();
+          spawnTurfParticles(game.dribble.x, 0.05, game.dribble.z, 10, false);
+          triggerEmotion('FOCUS', '🌀 シザース!!');
+        }
+
+        // Freeze / off-balance nearby defenders within 9.5m!
+        game.dribble.defenders.forEach((df) => {
+          const dist = Math.hypot(df.x - game.dribble.x, df.z - game.dribble.z);
+          if (dist < 9.5) {
+            df.stunnedTimer = 0.95;
+            df.bodyLean = -sk.dir * 0.42;
+            df.vx = -sk.dir * 3.2; // Defender bites on the feint in the opposite direction!
+          }
+        });
+        sfx.crowdSwell(0.65, 1.15);
+      };
+
+      function showAnnounce(main, sub = '', color = '#fde047') {
+        const m = document.getElementById('announceMain'), sb = document.getElementById('announceSub');
+        m.textContent = main; m.style.color = color; m.classList.add('show');
+        sb.textContent = sub; sb.classList.add('show');
+        clearTimeout(showAnnounce._t);
+        showAnnounce._t = setTimeout(() => { m.classList.remove('show'); sb.classList.remove('show'); }, 1900);
+      }
+
+      function triggerEmotion(type, label) {
+        game.emotion.type = type; game.emotion.timer = 1.6; game.emotion.label = label;
+      }
+
+      function prepareRound() {
+        game.state = 'READY'; game.timer = 0;
+        game.routine.timer = 2.0;
+        game.emotion.type = 'FOCUS'; game.emotion.timer = 1.1;
+        game.emotion.label = game.kickerType === 'CR7' ? 'C.ロナウド: パワースタンス＆深呼吸' : 'R.カルロス: ボールセット＆長距離助走';
+        game.aiGk.x = 0; game.aiGk.y = 1.18; game.aiGk.diveDir = 0; game.aiGk.diveProgress = 0;
+        game.glove.screenX = 0; game.glove.screenTX = 0; game.glove.x = 0; game.glove.tx = 0;
+        game.glove.y = 1.22; game.glove.ty = 1.22;
+        game.netImpact.power = 0;
+
+        if (game.dribbleEnabled) {
+          if (game.mode === 'VERSUS' && game.versus.phase === 'KEEP') {
+            game.dribble.playTime = 0;
+          } else {
+            game.dribble.x = game.fkSpot.x;
+            game.dribble.z = Math.max(30, game.fkSpot.z);
+            game.dribble.ballX = game.dribble.x;
+            game.dribble.ballY = BALL_R;
+            game.dribble.ballZ = game.dribble.z - 0.58;
+            game.dribble.ballVX = 0; game.dribble.ballVZ = 0;
+            game.dribble.paceMode = 'KEEP'; game.dribble.keepTimer = 0.4; game.dribble.cutCooldown = 0;
+            game.dribble.skill.timer = 0; game.dribble.skill.type = 'NONE';
+            game.dribble.defenders = spawnSequentialDefenders(game.dribble.z);
+            game.dribble.log = []; game.dribble.recTime = 0;
+          }
+        }
+        game.shot = createShotScenario();
+        if (isStrikerCtrl()) applyStrikerAimToShot();
+        document.getElementById('replayBtn').classList.add('is-hidden');
+        document.getElementById('camViewBtn').classList.add('is-hidden');
+        updateHudUI();
+      }
+
+      function launchShot() {
+        if (game.state !== 'READY') return;
+        if (isStrikerCtrl()) applyStrikerAimToShot();
+        if (game.mode === 'VERSUS' && game.versus.phase === 'AIM') {
+          game.versus.phase = 'WAIT_PASS';
+          document.getElementById('passDeviceModal').classList.remove('is-hidden');
+          return;
+        }
+        game.state = 'RUNUP'; game.timer = 0;
+        game.runUpDuration = game.dribbleEnabled ? 0.36 : (game.kickerType === 'ROBECARU' ? 1.15 : 0.78);
+      }
+
+      function resolveGoalCross() {
+        const s = game.shot; if (!s) return;
+        const hitX = s.x, hitY = s.y;
+
+        const nearLeftPost = Math.abs(hitX + GOAL_HALF_W) < 0.22 && hitY <= GOAL_H + 0.18;
+        const nearRightPost = Math.abs(hitX - GOAL_HALF_W) < 0.22 && hitY <= GOAL_H + 0.18;
+        const nearBar = Math.abs(hitY - GOAL_H) < 0.20 && Math.abs(hitX) <= GOAL_HALF_W + 0.2;
+        if (nearLeftPost || nearRightPost || nearBar) {
+          sfx.postClang();
+          sfx.crowdSwell(0.75, 1.3);
+          game.goalShake.time = 0.65; game.goalShake.amp = 0.24;
+          spawnTurfParticles(hitX, hitY, 0, 18, true);
+          const insideBounce = Math.abs(hitX) < GOAL_HALF_W - 0.04 && hitY < GOAL_H - 0.03;
+          if (insideBounce) {
+            sfx.netSwish(s.speedKmh);
+            game.netImpact = { x: hitX, y: hitY, power: 1.55 };
+            completeShotResult(true, 'ポストの内側を叩いてバサッ！とゴールネットに突き刺さった！', 3200);
+            return;
+          } else {
+            triggerEmotion('AGONY_HEAD', '😫 頭を抱えて天を仰ぐ!!');
+            completeShotResult(false, 'ポスト・クロスバー直撃！ガキィィン！と金属音が響く！', 0);
+            return;
+          }
+        }
+
+        const inFrame = Math.abs(hitX) <= GOAL_HALF_W && hitY >= 0 && hitY <= GOAL_H;
+        if (!inFrame) {
+          sfx.crowdSwell(0.5, 1.0);
+          triggerEmotion('AGONY_HEAD', '😫 頭を抱えて天を仰ぐ!!');
+          completeShotResult(false, 'シュートは惜しくもゴール枠外へ外れた', 0);
+          return;
+        }
+
+        if (isStrikerCtrl()) {
+          const gk = GK_LEVELS[game.gkLevel] || GK_LEVELS[1];
+          const dist = Math.hypot(hitX - game.aiGk.x, hitY - game.aiGk.y);
+          if (dist <= gk.reach) {
+            sfx.save();
+            sfx.crowdSwell(0.7, 1.25);
+            spawnTurfParticles(s.startX, 0.05, s.startZ, 12, false);
+            triggerEmotion('RAGE_GRASS', '😡 芝生を殴って悔しがる!!');
+            completeShotResult(false, `${gk.name}が鋭い反応でシュートをストップ！`, 0);
+            return;
+          }
+        } else {
+          const gx = game.glove.x, gy = game.glove.y;
+          const dGlove = Math.min(Math.hypot(hitX - (gx - 0.32), hitY - gy), Math.hypot(hitX - (gx + 0.32), hitY - gy));
+          const dHead = Math.hypot(hitX - (gx * 0.85), hitY - (gy + 0.26));
+          const dChest = (Math.abs(hitX - (gx * 0.72)) < 0.42 && Math.abs(hitY - (gy - 0.18)) < 0.45);
+          const dLegs = (Math.abs(hitX - (gx * 0.5)) < 0.38 && hitY < gy - 0.32 && hitY >= 0);
+          if (dGlove < 0.54 || dHead < 0.36 || dChest || dLegs) {
+            sfx.save();
+            sfx.crowdSwell(0.95, 1.6);
+            const part = dGlove < 0.54
+              ? 'ファインセーブ！グローブで完璧に弾き出した！'
+              : (dHead < 0.36 ? '渾身のヘディングブロックでゴールを死守！' : (dChest ? 'ボディブロック！身体を張ってシュートを止めた！' : '驚異的な反応！脚でシュートをブロック！'));
+            completeShotResult(false, part, 1600);
+            return;
+          }
+        }
+
+        sfx.netSwish(s.speedKmh);
+        game.netImpact = { x: hitX, y: hitY, power: 1.48 };
+        completeShotResult(
+          true,
+          s.controlCurveMode ? '鮮やかなコントロールカーブがバサッ！とゴール隅へ吸い込まれた！' : '強烈なシュートがバサッ！とゴールネットを揺らした！',
+          s.controlCurveMode ? 2400 : 2000
+        );
+      }
+
+      function completeShotResult(isGoal, msg, pts) {
+        game.state = 'RESULT'; game.timer = 0; game.lastOutcomeGoal = isGoal;
+        document.getElementById('replayBtn').classList.remove('is-hidden');
+        document.getElementById('camViewBtn').classList.remove('is-hidden');
+
+        if (isGoal) {
+          sfx.goal(game.kickerType === 'CR7');
+          sfx.crowdSwell(1.35, 2.4);
+          triggerEmotion('SIUUU', game.kickerType === 'CR7' ? 'C.ロナウド: SIUUUUU!!' : 'R.カルロス: ガッツポーズ！');
+        }
+
+        if (game.mode === 'VERSUS') {
+          if (isGoal) {
+            if (game.versus.turnPlayer === 1) game.versus.p1Score++; else game.versus.p2Score++;
+          }
+          showAnnounce(isGoal ? 'GOAL!!' : 'NO GOAL / SAVED', `${game.versus.turnPlayer}P 結果: ${msg}`, isGoal ? '#fde047' : '#38bdf8');
+        } else if (isStrikerCtrl()) {
+          if (isGoal) {
+            game.score += pts; game.combo++;
+            if (game.combo % 2 === 0) game.stage++;
+            showAnnounce('GOAL!!', `${msg} (+${pts} PTS)`, '#fde047');
+          } else {
+            game.combo = 0; game.lives--;
+            showAnnounce('SAVED / MISS', msg, '#f87171');
+          }
+        } else {
+          if (!isGoal) {
+            game.score += Math.max(1200, pts); game.combo++;
+            showAnnounce('SUPER SAVE!!', `${msg} (+${Math.max(1200, pts)} PTS)`, '#38bdf8');
+          } else {
+            game.combo = 0; game.lives--;
+            showAnnounce('GOAL CONCEDED', `${game.shot.typeName} が決まった`, '#f87171');
+          }
+        }
+        updateHudUI();
+      }
+
+      function updatePhysics(dt) {
+        if (game.goalShake.time > 0) game.goalShake.time = Math.max(0, game.goalShake.time - dt);
+        if (game.emotion.timer > 0) game.emotion.timer = Math.max(0, game.emotion.timer - dt);
+        if (game.routine.timer > 0) game.routine.timer = Math.max(0, game.routine.timer - dt);
+        if (game.netImpact.power > 0) game.netImpact.power = Math.max(0, game.netImpact.power - dt * 1.8);
+        if (game.dribble.touchPulse > 0) game.dribble.touchPulse = Math.max(0, game.dribble.touchPulse - dt * 3.2);
+
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const pt = game.particles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt;
+          pt.vy -= 9.8 * dt; pt.life -= dt;
+          if (pt.y < 0) { pt.y = 0; pt.vy *= -0.3; }
+          if (pt.life <= 0) game.particles.splice(i, 1);
+        }
+
+        const effDt = dt * (game.bulletTime.active ? 0.22 : 1.0);
+        if (game.bulletTime.active) {
+          game.bulletTime.energy = Math.max(0, game.bulletTime.energy - dt * 0.28);
+          if (game.bulletTime.energy <= 0) { game.bulletTime.active = false; updateHudUI(); }
+        } else {
+          game.bulletTime.energy = Math.min(1, game.bulletTime.energy + dt * 0.18);
+        }
+        const zf = document.getElementById('zoneEnergyFill');
+        if (zf) zf.style.width = `${Math.round(game.bulletTime.energy * 100)}%`;
+
+        game.glove.tx = -game.glove.screenTX;
+        const prevGx = game.glove.x, prevGy = game.glove.y;
+        const lerpF = Math.min(1, dt * 24);
+        game.glove.screenX += (game.glove.screenTX - game.glove.screenX) * lerpF;
+        game.glove.x = -game.glove.screenX;
+        game.glove.y += (game.glove.ty - game.glove.y) * lerpF;
+        game.glove.vx = (game.glove.x - prevGx) / Math.max(0.001, dt);
+        game.glove.vy = (game.glove.y - prevGy) / Math.max(0.001, dt);
+
+        if (game.aim.charging) {
+          game.aim.power += game.aim.chargeDir * dt * 0.85;
+          if (game.aim.power >= 1) { game.aim.power = 1; game.aim.chargeDir = -1; }
+          if (game.aim.power <= 0.25) { game.aim.power = 0.25; game.aim.chargeDir = 1; }
+          updatePowerUI();
+        }
+
+        // REALISTIC DRIBBLE PHYSICS (STRIDE TOUCHES + SOUND + DOUBLE TOUCH + SCISSORS) & 1/2 SPEED DF AI
+        if (game.dribbleEnabled && game.state === 'READY') {
+          if (game.mode === 'VERSUS' && game.versus.phase === 'KEEP') {
+            game.dribble.playTime += effDt;
+            const log = game.dribble.log;
+            if (log.length > 0) {
+              let frame = log[log.length - 1];
+              for (let i = 0; i < log.length; i++) {
+                if (log[i].t >= game.dribble.playTime) { frame = log[i]; break; }
+              }
+              game.dribble.x = frame.x; game.dribble.z = frame.z;
+              game.dribble.ballX = frame.bx; game.dribble.ballZ = frame.bz;
+              game.dribble.animPhase = frame.a;
+              frame.dfs.forEach((d, idx) => {
+                if (game.dribble.defenders[idx]) {
+                  game.dribble.defenders[idx].x = d.x; game.dribble.defenders[idx].z = d.z;
+                }
+              });
+              if (game.dribble.playTime >= log[log.length - 1].t) {
+                game.state = 'RUNUP'; game.timer = 0; game.runUpDuration = 0.35;
+              }
+            }
+          } else {
+            const sk = game.dribble.skill;
+            if (sk.timer > 0) {
+              sk.timer = Math.max(0, sk.timer - effDt);
+              const p = 1 - sk.timer / sk.duration;
+              game.dribble.animPhase += effDt * 18;
+              if (sk.type === 'DOUBLE_TOUCH') {
+                // La Croqueta: Rapid lateral shift across feet + forward burst
+                const latVel = sk.dir * 7.8 * Math.sin(p * Math.PI);
+                const fwdVel = -10.5;
+                game.dribble.vx = latVel;
+                game.dribble.vz = fwdVel;
+                game.dribble.x += game.dribble.vx * effDt;
+                game.dribble.z += game.dribble.vz * effDt;
+                // Ball shifts rapidly from inside right foot to inside left foot
+                const ballLatOffset = (p < 0.45)
+                  ? (-sk.dir * 0.32 * Math.sin((p / 0.45) * Math.PI))
+                  : (sk.dir * 0.45 * Math.sin(((p - 0.45) / 0.55) * Math.PI));
+                game.dribble.ballX = game.dribble.x + ballLatOffset;
+                game.dribble.ballZ = game.dribble.z - 0.58 - p * 0.35;
+                game.dribble.ballRoll += effDt * 22;
+                game.dribble.touchPulse = 0.85;
+              } else if (sk.type === 'SCISSORS') {
+                // Step-over: First 55% body feints left/right around ball, then bursts diagonally past
+                if (p < 0.55) {
+                  const feintSway = Math.sin((p / 0.55) * Math.PI * 2) * 3.4;
+                  game.dribble.vx = feintSway;
+                  game.dribble.vz = -4.5;
+                  game.dribble.x += game.dribble.vx * effDt;
+                  game.dribble.z += game.dribble.vz * effDt;
+                  game.dribble.ballX += (game.dribble.x - game.dribble.ballX) * Math.min(1, effDt * 8);
+                  game.dribble.ballZ = game.dribble.z - 0.55;
+                } else {
+                  const burstP = (p - 0.55) / 0.45;
+                  game.dribble.vx = sk.dir * 8.2;
+                  game.dribble.vz = -12.5;
+                  game.dribble.x += game.dribble.vx * effDt;
+                  game.dribble.z += game.dribble.vz * effDt;
+                  game.dribble.ballX = game.dribble.x + sk.dir * 0.38 * burstP;
+                  game.dribble.ballZ = game.dribble.z - 0.78;
+                  game.dribble.touchPulse = 0.85;
+                }
+                game.dribble.ballRoll += effDt * 20;
+              } else if (sk.type === 'ROULETTE') {
+                // Marseille Roulette: 360° spin around the ball while sweeping laterally and forward
+                const spinAng = p * Math.PI * 2;
+                game.dribble.vx = sk.dir * Math.sin(p * Math.PI) * 8.6;
+                game.dribble.vz = -11.4;
+                game.dribble.x += game.dribble.vx * effDt;
+                game.dribble.z += game.dribble.vz * effDt;
+                game.dribble.ballX = game.dribble.x + Math.sin(spinAng) * 0.34 * sk.dir;
+                game.dribble.ballZ = game.dribble.z - 0.55 - p * 0.28;
+                game.dribble.ballRoll += effDt * 25;
+                game.dribble.touchPulse = 0.92;
+              }
+            } else if (game.dribble.swiping) {
+              if (game.dribble.cutCooldown > 0) game.dribble.cutCooldown = Math.max(0, game.dribble.cutCooldown - effDt);
+
+              // Pace Control (#7): Short swipe (<56px) = Low-Speed Keep (5.2 m/s), Long swipe (>=56px) = Sudden Burst (13.5 m/s)
+              const prevPace = game.dribble.paceMode;
+              const isBurst = game.dribble.swipeDist >= 56;
+              game.dribble.paceMode = isBurst ? 'BURST' : 'KEEP';
+              if (!isBurst) {
+                game.dribble.keepTimer = Math.min(1.5, game.dribble.keepTimer + effDt);
+              }
+
+              const targetSpeed = isBurst
+                ? PLAYER_BURST_SPEED
+                : PLAYER_KEEP_SPEED * Math.max(0.55, Math.min(1.0, game.dribble.swipeDist / 45));
+
+              // Detect sharp directional cut OR explosive burst from low-speed keep -> Turf carving sound "ザシュッ！" & wrong-footing DF
+              const dotDir = game.dribble.dirX * game.dribble.prevDirX + game.dribble.dirZ * game.dribble.prevDirZ;
+              const isSharpCut = dotDir < 0.72 && Math.hypot(game.dribble.vx, game.dribble.vz) > 2.2;
+              const isSuddenBurst = (prevPace === 'KEEP' && isBurst && game.dribble.keepTimer > 0.16);
+
+              if ((isSharpCut || isSuddenBurst) && game.dribble.cutCooldown <= 0) {
+                game.dribble.cutCooldown = 0.34;
+                sfx.turfCut(isSuddenBurst ? 1.2 : 1.0);
+                sfx.dribbleTouch(1.22, isSuddenBurst ? 28 : 16);
+                spawnTurfParticles(game.dribble.x, 0.05, game.dribble.z, 12, false);
+                game.dribble.touchPulse = 1.0;
+
+                if (isSuddenBurst) {
+                  game.dribble.keepTimer = 0;
+                  // Knock ball ahead into open space on sudden acceleration
+                  game.dribble.ballVX = game.dribble.dirX * PLAYER_BURST_SPEED * 1.42;
+                  game.dribble.ballVZ = game.dribble.dirZ * PLAYER_BURST_SPEED * 1.42;
+                  triggerEmotion('FOCUS', '⚡ 緩急ダッシュ！スペースへ蹴り出し！(ザシュッ！)');
+                } else {
+                  triggerEmotion('FOCUS', '👟 鋭い切り返し！(ザシュッ！)');
+                }
+
+                // Wrong-foot nearby defenders whose center of gravity was baited
+                const cutSign = Math.sign(game.dribble.dirX - game.dribble.prevDirX) || (game.dribble.dirX >= 0 ? 1 : -1);
+                game.dribble.defenders.forEach((df) => {
+                  const dDist = Math.hypot(df.x - game.dribble.x, df.z - game.dribble.z);
+                  if (!df.beaten && dDist < 8.8) {
+                    df.stunnedTimer = isSuddenBurst ? 0.75 : 0.62;
+                    df.bodyLean = -cutSign * 0.38;
+                    df.vx = -cutSign * 2.4;
+                    sfx.crowdSwell(0.6, 1.0);
+                  }
+                });
+              }
+
+              game.dribble.prevDirX = game.dribble.dirX;
+              game.dribble.prevDirZ = game.dribble.dirZ;
+
+              const targetVX = game.dribble.dirX * targetSpeed;
+              const targetVZ = game.dribble.dirZ * targetSpeed;
+              const accelRate = isBurst ? 15 : 11;
+              game.dribble.vx += (targetVX - game.dribble.vx) * Math.min(1, effDt * accelRate);
+              game.dribble.vz += (targetVZ - game.dribble.vz) * Math.min(1, effDt * accelRate);
+              game.dribble.bodyLeanX += (game.dribble.dirX * (isBurst ? 1.25 : 0.75) - game.dribble.bodyLeanX) * Math.min(1, effDt * 10);
+              game.dribble.facingYaw = Math.atan2(-game.dribble.vx, -game.dribble.vz);
+              const speedMag = Math.hypot(game.dribble.vx, game.dribble.vz);
+              game.dribble.animPhase += effDt * (4.2 + speedMag * 0.98);
+
+              game.dribble.x += game.dribble.vx * effDt;
+              game.dribble.z += game.dribble.vz * effDt;
+
+              // Realistic Stride-by-Stride Ball Tap + Sound Effect ("トンッ")
+              // Finer, quicker touches during low-speed KEEP (0.21s), longer stride knocks during BURST (0.31s)
+              const touchInterval = isBurst ? 0.31 : 0.21;
+              game.dribble.touchTimer += effDt;
+              if (game.dribble.touchTimer >= touchInterval && speedMag > 1.4) {
+                game.dribble.touchTimer = 0;
+                game.dribble.touchFoot *= -1;
+                game.dribble.touchPulse = 0.95;
+                sfx.dribbleTouch(isBurst ? 1.15 : 0.72, game.dribble.touchFoot * 12);
+                spawnTurfParticles(game.dribble.ballX, 0.04, game.dribble.ballZ, isBurst ? 6 : 3, false);
+                const dirN = speedMag || 1;
+                const knockMult = isBurst ? 1.38 : 1.12;
+                game.dribble.ballVX = game.dribble.vx * knockMult + (game.dribble.touchFoot * (isBurst ? 0.35 : 0.25));
+                game.dribble.ballVZ = game.dribble.vz * knockMult - (0.22 * (-game.dribble.vz / dirN));
+              }
+
+              // Ball moves with grass friction and elastic tether (close to feet in KEEP, knocked ahead in BURST)
+              const leadDist = isBurst ? 0.88 : 0.44;
+              const leadX = game.dribble.x + (game.dribble.vx / (speedMag || 1)) * leadDist + game.dribble.touchFoot * 0.11;
+              const leadZ = game.dribble.z + (game.dribble.vz / (speedMag || 1)) * leadDist;
+              game.dribble.ballVX *= Math.pow(0.18, effDt);
+              game.dribble.ballVZ *= Math.pow(0.18, effDt);
+              game.dribble.ballX += game.dribble.ballVX * effDt + (leadX - game.dribble.ballX) * Math.min(1, effDt * 11);
+              game.dribble.ballZ += game.dribble.ballVZ * effDt + (leadZ - game.dribble.ballZ) * Math.min(1, effDt * 11);
+              game.dribble.ballRoll += effDt * speedMag * 2.2;
+            } else {
+              game.dribble.paceMode = 'KEEP';
+              game.dribble.keepTimer = Math.min(1.5, game.dribble.keepTimer + effDt);
+              game.dribble.vx *= 0.82; game.dribble.vz *= 0.82;
+              game.dribble.bodyLeanX *= 0.85;
+              game.dribble.x += game.dribble.vx * effDt;
+              game.dribble.z += game.dribble.vz * effDt;
+              const restX = game.dribble.x - Math.sin(game.dribble.facingYaw) * 0.48;
+              const restZ = game.dribble.z - Math.cos(game.dribble.facingYaw) * 0.48;
+              game.dribble.ballX += (restX - game.dribble.ballX) * Math.min(1, effDt * 12);
+              game.dribble.ballZ += (restZ - game.dribble.ballZ) * Math.min(1, effDt * 12);
+            }
+
+            game.dribble.x = Math.max(-PITCH_HALF_W + 1.5, Math.min(PITCH_HALF_W - 1.5, game.dribble.x));
+            game.dribble.z = Math.max(4.5, Math.min(PITCH_FULL_Z - 3.0, game.dribble.z));
+            game.dribble.ballX = Math.max(-PITCH_HALF_W + 1.2, Math.min(PITCH_HALF_W - 1.2, game.dribble.ballX));
+            game.dribble.ballZ = Math.max(3.8, Math.min(PITCH_FULL_Z - 2.5, game.dribble.ballZ));
+
+            // Sequential 1-2 Defender AI (Slows down when player uses low-speed KEEP, creating pace-change openings)
+            const firstDfBeaten = game.dribble.defenders[0] && game.dribble.defenders[0].beaten;
+            game.dribble.defenders.forEach((df, idx) => {
+              if (df.stunnedTimer > 0) {
+                df.stunnedTimer = Math.max(0, df.stunnedTimer - effDt);
+                df.x += df.vx * effDt;
+                df.vx *= 0.88;
+                df.bodyLean *= 0.92;
+              } else {
+                df.bodyLean = 0;
+                const isActivePresser = (idx === 0) || firstDfBeaten || (game.dribble.z - df.z < 9.5);
+                let targetX = game.dribble.ballX;
+                let targetZ = Math.max(4.0, game.dribble.ballZ - 0.85);
+                let spd = df.maxSpeed; // 6.0 m/s = 50% of player's base speed
+
+                // If player is doing low-speed KEEP, defender hesitates and slows feet to watch the ball
+                if (isActivePresser && game.dribble.paceMode === 'KEEP') {
+                  targetZ = Math.max(4.0, game.dribble.ballZ - 1.45);
+                  spd = df.maxSpeed * 0.62;
+                }
+
+                if (!isActivePresser) {
+                  targetX = game.dribble.x * 0.45;
+                  targetZ = Math.max(15.5, Math.min(df.z, game.dribble.z - 11.0));
+                  spd = df.maxSpeed * 0.45;
+                } else if (df.beaten) {
+                  spd = df.maxSpeed * 0.5;
+                }
+
+                const dx = targetX - df.x, dz = targetZ - df.z;
+                const dist = Math.hypot(dx, dz) || 1;
+                const tvx = (dx / dist) * spd, tvz = (dz / dist) * spd;
+                df.vx += (tvx - df.vx) * Math.min(1, effDt * 3.4);
+                df.vz += (tvz - df.vz) * Math.min(1, effDt * 3.4);
+                df.x += df.vx * effDt; df.z += df.vz * effDt;
+                df.animPhase += effDt * (isActivePresser ? 8.5 : 4.5);
+              }
+
+              if (!df.beaten && game.dribble.ballZ < df.z - 0.9) {
+                df.beaten = true;
+                game.score += 800;
+                sfx.crowdSwell(0.9, 1.5);
+                showAnnounce('DF BREAKTHROUGH!!', `${idx === 0 ? '1人目のDF' : 'カバーのDF'}を突破！観客が沸き立つ！ (+800 PTS)`, '#34d399');
+                updateHudUI();
+              }
+              if (df.stunnedTimer <= 0 && sk.timer <= 0 && Math.hypot(game.dribble.ballX - df.x, game.dribble.ballZ - df.z) < 0.68) {
+                sfx.save();
+                triggerEmotion('RAGE_GRASS', '😡 芝生を殴って悔しがる!!');
+                completeShotResult(false, `ディフェンダー (#${df.num}) のタックルでボールを奪われた`, 0);
+              }
+            });
+
+            if (game.mode === 'VERSUS' && game.versus.phase === 'AIM') {
+              game.dribble.recTime += effDt;
+              game.dribble.log.push({
+                t: game.dribble.recTime,
+                x: game.dribble.x, z: game.dribble.z,
+                bx: game.dribble.ballX, bz: game.dribble.ballZ,
+                a: game.dribble.animPhase,
+                dfs: game.dribble.defenders.map((d) => ({ x: d.x, z: d.z }))
+              });
+            }
+          }
+        }
+
+        if (game.state === 'RUNUP') {
+          game.timer += effDt;
+          if (game.kickerType === 'ROBECARU' && !game.dribbleEnabled && game.timer < game.runUpDuration * 0.38) {
+            game.chopAudioTick += effDt;
+            if (game.chopAudioTick > 0.085) { game.chopAudioTick = 0; sfx.step(); }
+          }
+          if (game.timer >= game.runUpDuration) {
+            game.state = 'FLIGHT'; game.timer = 0;
+            const s = game.shot;
+            sfx.kick(s.speedKmh, s.controlCurveMode);
+            sfx.crowdSwell(0.7, 1.15);
+            spawnTurfParticles(s.startX, 0.05, s.startZ, 15, false);
+            game.replayFrames = [];
+            const sg = document.getElementById('speedGunHud');
+            sg.classList.remove('is-hidden');
+            document.getElementById('speedGunLabel').textContent = s.controlCurveMode ? 'CONTROL CURVE' : 'SHOT SPEED';
+            document.getElementById('speedGunVal').textContent = String(s.speedKmh);
+          }
+        } else if (game.state === 'FLIGHT') {
+          const s = game.shot; if (!s) return;
+          s.elapsed += effDt;
+          const u = s.elapsed / s.duration;
+          const pos = evaluateTrajectoryAt(s, u);
+          s.x = pos.x; s.y = pos.y; s.z = pos.z;
+          s.rollAngle += effDt * (s.controlCurveMode ? 18 : 26);
+          s.trail.push({ x: s.x, y: s.y, z: s.z });
+          if (s.trail.length > 26) s.trail.shift();
+
+          game.replayFrames.push({ x: s.x, y: s.y, z: s.z, gkX: game.aiGk.x, gkY: game.aiGk.y });
+
+          if (isStrikerCtrl()) {
+            const gk = GK_LEVELS[game.gkLevel] || GK_LEVELS[1];
+            s.gkReactionTimer += effDt;
+            if (s.gkReactionTimer >= gk.delay) {
+              const err = (1 - gk.accuracy) * 1.45 * Math.sin(s.knuckleSeed);
+              const tx = Math.max(-GOAL_HALF_W + 0.3, Math.min(GOAL_HALF_W - 0.3, s.targetX * gk.accuracy + err));
+              const ty = Math.max(0.35, Math.min(GOAL_H - 0.2, s.targetY * gk.accuracy + 0.35));
+              game.aiGk.x += Math.sign(tx - game.aiGk.x) * Math.min(Math.abs(tx - game.aiGk.x), gk.speed * effDt);
+              game.aiGk.y += Math.sign(ty - game.aiGk.y) * Math.min(Math.abs(ty - game.aiGk.y), gk.speed * 0.72 * effDt);
+              game.aiGk.diveDir = Math.sign(tx);
+              game.aiGk.diveProgress = Math.min(1, Math.abs(game.aiGk.x) / 2.2);
+            }
+          }
+
+          if (game.wallEnabled && !game.dribbleEnabled && !s.wallChecked && s.wallCount > 0 && s.z <= s.wallZ) {
+            s.wallChecked = true;
+            const jumpY = Math.sin(Math.min(1, s.elapsed * 3.2) * Math.PI) * s.wallJump;
+            if (Math.abs(s.x - s.wallCenterX) <= s.wallHalfSpan && s.y >= jumpY && s.y <= 1.82 + jumpY) {
+              sfx.save();
+              triggerEmotion('RAGE_GRASS', '😡 芝生を殴って悔しがる!!');
+              completeShotResult(false, 'ディフェンスの壁がシュートをブロック！', 0);
+              return;
+            }
+          }
+
+          if (u >= 1.0) resolveGoalCross();
+        } else if (game.state === 'REPLAY') {
+          game.timer += dt;
+          if (game.timer >= 0.03) {
+            game.timer = 0;
+            game.replayIdx++;
+            if (game.replayIdx < game.replayFrames.length) {
+              const f = game.replayFrames[game.replayIdx];
+              game.shot.x = f.x; game.shot.y = f.y; game.shot.z = f.z;
+              game.aiGk.x = f.gkX; game.aiGk.y = f.gkY;
+            } else {
+              game.state = 'RESULT'; game.timer = 0;
+            }
+          }
+        } else if (game.state === 'RESULT') {
+          game.timer += dt;
+          if (game.timer >= 2.25) {
+            if (game.mode === 'VERSUS') {
+              if (game.versus.turnPlayer === 1) {
+                game.versus.turnPlayer = 2; game.versus.phase = 'AIM'; prepareRound();
+              } else {
+                game.versus.turnPlayer = 1; game.versus.round++;
+                if (game.versus.round > game.versus.maxRounds && game.versus.p1Score !== game.versus.p2Score) {
+                  showGameOver();
+                } else {
+                  game.versus.phase = 'AIM'; prepareRound();
+                }
+              }
+            } else if (game.lives <= 0) {
+              showGameOver();
+            } else {
+              prepareRound();
+            }
+          }
+        }
+      }
+
+      function showGameOver() {
+        game.state = 'GAMEOVER';
+        document.getElementById('gameOverModal').classList.remove('is-hidden');
+        document.getElementById('finalScoreText').textContent = game.mode === 'VERSUS'
+          ? `1P ${game.versus.p1Score} - ${game.versus.p2Score} 2P`
+          : `SCORE: ${game.score.toLocaleString()}`;
+        document.getElementById('finalCommentText').textContent = 'Created by halk725 | WORLD FOOTBALL 3D SIMULATION';
+      }
+
+      // 10. UI & INPUT CONTROLS (100% CONSISTENT LEFT/RIGHT + TRUE MULTI-TOUCH FOR SIMULTANEOUS RUN & SKILL/SHOOT)
+      function updatePowerUI() {
+        const pct = Math.round(game.aim.power * 100);
+        const fill = document.getElementById('powerBarFill');
+        if (fill) fill.style.width = `${pct}%`;
+      }
+
+      function updateMiniPadsUI() {
+        const striker = isStrikerCtrl();
+        const ret = document.getElementById('padTargetReticle');
+        const dot = document.getElementById('padCurveEndDot');
+
+        if (striker) {
+          const normX = 0.5 + (game.aim.tx / STRIKER_AIM_MAX_X) * 0.5;
+          const normY = 1.0 - (game.aim.ty / PAD_MAX_Y);
+          ret.style.left = `${Math.max(3, Math.min(97, normX * 100))}%`;
+          ret.style.top = `${Math.max(5, Math.min(95, normY * 100))}%`;
+
+          const dist = Math.hypot(game.fkSpot.x, game.fkSpot.z);
+          const off = computeCurveOffset(game.aim.spinX, game.aim.spinY, game.realisticMode, game.aim.grounder, dist, game.aim.risingMode, game.aim.controlCurveMode);
+          const endX = 0.5 + ((game.aim.tx + off.dx) / STRIKER_AIM_MAX_X) * 0.5;
+          const endY = 1.0 - (Math.max(0.2, game.aim.risingMode ? game.aim.ty : (game.aim.ty + off.dy)) / PAD_MAX_Y);
+          dot.classList.remove('is-hidden');
+          dot.style.left = `${Math.max(3, Math.min(97, endX * 100))}%`;
+          dot.style.top = `${Math.max(5, Math.min(95, endY * 100))}%`;
+          document.getElementById('padTitleText').textContent = '🎯 コース狙い';
+          document.getElementById('padCoordText').textContent = `${game.aim.tx >= 0 ? '右' : '左'}${Math.abs(game.aim.tx).toFixed(1)}m`;
+        } else {
+          const screenNormX = 0.5 + (game.glove.screenTX / (GOAL_HALF_W * 2));
+          const screenNormY = 1.0 - (game.glove.ty / PAD_MAX_Y);
+          ret.style.left = `${Math.max(10, Math.min(90, screenNormX * 100))}%`;
+          ret.style.top = `${Math.max(8, Math.min(95, screenNormY * 100))}%`;
+          dot.classList.add('is-hidden');
+          document.getElementById('padTitleText').textContent = '🧤 キーパー位置';
+          document.getElementById('padCoordText').textContent = `${game.glove.screenTX >= 0 ? '右' : '左'}${Math.abs(game.glove.screenTX).toFixed(1)}m`;
+        }
+
+        const px = 50 + (game.fkSpot.x / PITCH_HALF_W) * 46;
+        const pz = Math.max(4, Math.min(96, (game.fkSpot.z / PITCH_FULL_Z) * 100));
+        const bc = document.getElementById('pitchBallCursor');
+        bc.style.left = `${px}%`; bc.style.top = `${pz}%`;
+        const wInfo = computeWall(game.fkSpot.x, game.fkSpot.z);
+        const wb = document.getElementById('pitchWallBar');
+        wb.style.left = `${50 + (wInfo.wallCenterX / PITCH_HALF_W) * 46}%`;
+        wb.style.top = `${(wInfo.wallZ / PITCH_FULL_Z) * 100}%`;
+        const dist = Math.hypot(game.fkSpot.x, game.fkSpot.z);
+        document.getElementById('fkSpotCoordText').textContent = `${Math.round(dist)}m`;
+      }
+
+      function updateHudUI() {
+        const striker = isStrikerCtrl();
+
+        const modeBtn = document.getElementById('modeSwitchBtn');
+        if (game.mode === 'KEEPER') {
+          modeBtn.textContent = '🧤 キーパー';
+        } else if (game.mode === 'STRIKER') {
+          modeBtn.textContent = game.dribbleEnabled ? '🏃 キッカー (ドリブル)' : '⚽ キッカー (FK)';
+        } else {
+          modeBtn.textContent = `👥 2人対戦 (${game.versus.turnPlayer}P)`;
+        }
+
+        document.getElementById('leftControlCluster').classList.toggle('is-hidden', !striker);
+        document.getElementById('rightActionCluster').classList.toggle('is-hidden', !striker);
+        document.getElementById('rightFloatingControls').classList.toggle('is-hidden', game.state === 'TITLE');
+        document.getElementById('dribbleToggleBtn').textContent = `🏃 ドリブル: ${game.dribbleEnabled ? 'ON' : 'OFF'}`;
+        document.getElementById('kickerSelectBtn').textContent = game.kickerType === 'CR7' ? '🇵🇹 C.ロナウド #7' : '🇧🇷 R.カルロス #3';
+        const gk = GK_LEVELS[game.gkLevel] || GK_LEVELS[1];
+        document.getElementById('gkLevelHudBtn').textContent = `${gk.icon} GK: Lv.${gk.level} ${gk.shortName}`;
+        document.getElementById('wallToggleBtn').textContent = `🧱 壁: ${game.wallEnabled ? 'ON' : 'OFF'}`;
+        document.getElementById('flashToggleBtn').textContent = `📸 フラッシュ: ${game.flashEnabled ? 'ON' : 'OFF'}`;
+
+        document.getElementById('singleStatsPill').classList.toggle('is-hidden', game.mode === 'VERSUS');
+        document.getElementById('versusScorePill').classList.toggle('is-hidden', game.mode !== 'VERSUS');
+        document.getElementById('versusRuleBtn').classList.toggle('is-hidden', game.mode !== 'VERSUS');
+        if (game.mode === 'VERSUS') {
+          document.getElementById('p1ScoreVal').textContent = String(game.versus.p1Score);
+          document.getElementById('p2ScoreVal').textContent = String(game.versus.p2Score);
+          document.getElementById('versusRoundText').textContent = `(第${game.versus.round}節/${game.versus.maxRounds})`;
+          const ruleLabel = game.versus.rule === 'DRIBBLE_FK' ? '🏃 対戦方式: ドリブル＋FK' : (game.versus.rule === 'FK' ? '⚽ 対戦方式: FK固定' : '🥅 対戦方式: 11m PK');
+          document.getElementById('versusRuleBtn').textContent = ruleLabel;
+        } else {
+          document.getElementById('scoreVal').textContent = game.score.toLocaleString();
+          document.getElementById('stageVal').textContent = String(game.stage);
+          document.getElementById('livesText').textContent = '❤️'.repeat(Math.max(0, game.lives)) || '💔';
+        }
+
+        const zBtn = document.getElementById('zoneFloatBtn');
+        zBtn.classList.toggle('active-zone', game.bulletTime.active);
+        document.getElementById('zoneStatusText').textContent = game.bulletTime.active ? '⚡ ZONE発動中 (0.22x)' : '任意タイミングで発動';
+
+        const fpvBtn = document.getElementById('fpvFloatBtn');
+        fpvBtn.classList.toggle('active-fpv', game.firstPerson);
+        document.getElementById('fpvStatusText').textContent = game.firstPerson ? '現在: 完全一人称視点' : '現在: 三人称カメラ';
+
+        updatePowerUI();
+        updateMiniPadsUI();
+      }
+
+      // 11. GLOBAL BUTTON HANDLERS
+      window.startGame = (mode) => {
+        sfx.init();
+        sfx.whistle();
+        document.getElementById('startModal').classList.add('is-hidden');
+        document.getElementById('gameOverModal').classList.add('is-hidden');
+        document.getElementById('passDeviceModal').classList.add('is-hidden');
+        document.getElementById('speedGunHud').classList.add('is-hidden');
+
+        game.score = 0; game.lives = 3; game.stage = 1; game.combo = 0;
+        if (mode === 'DRIBBLE') {
+          game.mode = 'STRIKER';
+          game.dribbleEnabled = true;
+          game.fkSpot.x = 0; game.fkSpot.z = 48.0;
+        } else if (mode === 'STRIKER') {
+          game.mode = 'STRIKER';
+          game.dribbleEnabled = false;
+          game.fkSpot.x = 0; game.fkSpot.z = 22.0;
+        } else if (mode === 'KEEPER') {
+          game.mode = 'KEEPER';
+          game.dribbleEnabled = false;
+        } else if (mode === 'VERSUS') {
+          game.mode = 'VERSUS';
+          game.versus.p1Score = 0; game.versus.p2Score = 0;
+          game.versus.round = 1; game.versus.turnPlayer = 1; game.versus.phase = 'AIM';
+          game.dribbleEnabled = (game.versus.rule === 'DRIBBLE_FK');
+          if (game.dribbleEnabled) { game.fkSpot.x = 0; game.fkSpot.z = 46.0; }
+        }
+        prepareRound();
+      };
+
+      window.togglePlayMode = () => {
+        sfx.init();
+        // Cycle with 1 button: KEEPER -> STRIKER -> VERSUS -> KEEPER
+        if (game.mode === 'KEEPER') {
+          game.mode = 'STRIKER';
+          game.dribbleEnabled = false;
+          game.fkSpot.x = 0; game.fkSpot.z = 22.0;
+        } else if (game.mode === 'STRIKER') {
+          game.mode = 'VERSUS';
+          game.versus.p1Score = 0; game.versus.p2Score = 0;
+          game.versus.round = 1; game.versus.turnPlayer = 1; game.versus.phase = 'AIM';
+          game.dribbleEnabled = (game.versus.rule === 'DRIBBLE_FK');
+          if (game.dribbleEnabled) { game.fkSpot.x = 0; game.fkSpot.z = 46.0; }
+        } else {
+          game.mode = 'KEEPER';
+          game.dribbleEnabled = false;
+        }
+        prepareRound();
+      };
+
+      window.toggleDribbleMode = () => {
+        sfx.init();
+        if (game.mode === 'KEEPER') game.mode = 'STRIKER';
+        game.dribbleEnabled = !game.dribbleEnabled;
+        if (game.dribbleEnabled && game.fkSpot.z < 30) game.fkSpot.z = 48.0;
+        if (!game.dribbleEnabled && game.fkSpot.z > 40) game.fkSpot.z = 22.0;
+        prepareRound();
+      };
+
+      window.cycleVersusRule = () => {
+        const order = ['DRIBBLE_FK', 'FK', 'PK'];
+        const next = order[(order.indexOf(game.versus.rule) + 1) % order.length];
+        game.versus.rule = next;
+        game.dribbleEnabled = (next === 'DRIBBLE_FK');
+        if (next === 'PK') { game.fkSpot.x = 0; game.fkSpot.z = 11.0; }
+        else if (next === 'FK') { game.fkSpot.x = 0; game.fkSpot.z = 22.0; }
+        else { game.fkSpot.x = 0; game.fkSpot.z = 46.0; }
+        prepareRound();
+      };
+
+      window.confirmKeeperReady = () => {
+        sfx.init();
+        document.getElementById('passDeviceModal').classList.add('is-hidden');
+        game.versus.phase = 'KEEP';
+        if (game.dribbleEnabled && game.dribble.log.length > 0) {
+          game.state = 'READY';
+          game.dribble.playTime = 0;
+        } else {
+          game.state = 'RUNUP';
+          game.timer = 0;
+          game.runUpDuration = 0.78;
+        }
+        updateHudUI();
+      };
+
+      window.setSpinPreset = (preset) => {
+        sfx.init();
+        game.aim.grounder = false;
+        game.aim.risingMode = false;
+        game.aim.controlCurveMode = false;
+        if (preset === 'CONTROL_CURVE') {
+          game.aim.controlCurveMode = true;
+          const side = game.fkSpot.x >= 0 ? -1 : 1;
+          game.aim.spinX = -side * 1.05;
+          game.aim.spinY = 0.45;
+          game.aim.ty = Math.max(1.25, Math.min(2.15, game.aim.ty));
+        } else if (preset === 'RISING') {
+          game.aim.risingMode = true;
+          game.aim.spinX = -0.25;
+          game.aim.spinY = -0.95;
+          game.aim.ty = Math.max(1.45, Math.min(2.22, game.aim.ty));
+        }
+        if (game.state === 'READY' && isStrikerCtrl()) {
+          applyStrikerAimToShot();
+        }
+        updateHudUI();
+      };
+
+      window.startSlowReplay = () => {
+        if (!game.replayFrames || game.replayFrames.length === 0) return;
+        game.state = 'REPLAY';
+        game.replayIdx = 0;
+        game.timer = 0;
+      };
+
+      window.cycleReplayCamera = () => {
+        game.replayView = game.replayView === 'CHASE' ? 'SIDE' : 'CHASE';
+        const btn = document.getElementById('camViewBtn');
+        if (btn) btn.textContent = game.replayView === 'CHASE' ? '📐 カメラ: ボール追跡' : '📐 カメラ: サイド俯瞰';
+      };
+
+      window.toggleKickerType = () => {
+        sfx.init();
+        game.kickerType = game.kickerType === 'CR7' ? 'ROBECARU' : 'CR7';
+        window.triggerSignatureRoutine();
+        updateHudUI();
+      };
+
+      window.cycleKeeperSpeedTier = () => {
+        const order = ['MAX120', 'MID105', 'CURVE80'];
+        game.keeperSpeedTier = order[(order.indexOf(game.keeperSpeedTier) + 1) % order.length];
+        if (game.state === 'READY') prepareRound();
+        else updateHudUI();
+      };
+
+      window.setAiGkLevel = (lv) => {
+        game.gkLevel = lv;
+        [1, 2, 3, 4].forEach((n) => {
+          const btn = document.getElementById(`gkLv${n}Btn`);
+          if (btn) btn.classList.toggle('amber', n === lv);
+        });
+        updateHudUI();
+      };
+
+      window.cycleAiGkLevel = () => {
+        window.setAiGkLevel((game.gkLevel % 4) + 1);
+      };
+
+      window.toggleWallVisible = () => {
+        game.wallEnabled = !game.wallEnabled;
+        updateHudUI();
+      };
+
+      window.toggleFlashEffect = () => {
+        game.flashEnabled = !game.flashEnabled;
+        updateHudUI();
+      };
+
+      window.toggleBulletTime = () => {
+        sfx.init();
+        if (!game.bulletTime.active && game.bulletTime.energy < 0.1) return;
+        game.bulletTime.active = !game.bulletTime.active;
+        updateHudUI();
+      };
+
+      window.toggleFirstPerson = () => {
+        game.firstPerson = !game.firstPerson;
+        updateHudUI();
+      };
+
+      window.triggerSignatureRoutine = () => {
+        sfx.init();
+        game.routine.timer = 2.2;
+        if (game.kickerType === 'CR7') {
+          triggerEmotion('FOCUS', '😤 C.ロナウド: パンツ裾引き上げ＆深い深呼吸「フーッ…」');
+        } else {
+          triggerEmotion('FOCUS', '🇧🇷 R.カルロス: ボールのバルブ位置調整＆9.5m長距離助走');
+        }
+      };
+
+      // 12. MULTI-TOUCH POINTER / ANALOG STICK / ACTION BUTTON CONTROLS
+      // Left hand (movePointerId) controls the analog stick or left screen continuously,
+      // while the Right hand (shootPointerId / skill taps) can trigger Double Touch, Scissors, Roulette, or Shoot simultaneously while running!
+      const analogStickZone = document.getElementById('analogStickZone');
+      const analogKnob = document.getElementById('analogKnob');
+      let movePointerId = null;
+      let moveOriginX = 0, moveOriginY = 0;
+      let moveFromAnalogWidget = false;
+
+      function updateAnalogMovement(clientX, clientY) {
+        const dx = clientX - moveOriginX;
+        const dy = clientY - moveOriginY;
+        const dist = Math.hypot(dx, dy);
+        const maxKnobRadius = 42;
+        const clampedR = Math.min(maxKnobRadius, dist);
+        const nx = dist > 0.1 ? dx / dist : 0;
+        const ny = dist > 0.1 ? dy / dist : 0;
+
+        if (analogKnob) {
+          analogKnob.style.transform = `translate(${(nx * clampedR).toFixed(1)}px, ${(ny * clampedR).toFixed(1)}px)`;
+          analogKnob.classList.toggle('burst-active', dist >= 34);
+        }
+
+        if (isStrikerCtrl() && game.state === 'READY') {
+          if (game.dribbleEnabled) {
+            game.dribble.swiping = true;
+            game.dribble.startSX = moveOriginX;
+            game.dribble.startSY = moveOriginY;
+            game.dribble.curSX = clientX;
+            game.dribble.curSY = clientY;
+            // Scale analog radius so >= 34px on stick triggers high-speed burst (>= 56 internal threshold)
+            game.dribble.swipeDist = moveFromAnalogWidget ? (dist * 1.68) : dist;
+            if (dist > 5) {
+              game.dribble.dirX = nx;
+              game.dribble.dirZ = ny;
+              // Gently steer shot aim towards running direction horizontally
+              game.aim.tx = Math.max(-GOAL_HALF_W + 0.25, Math.min(GOAL_HALF_W - 0.25, nx * 2.9));
+              updateMiniPadsUI();
+            }
+          } else {
+            // In stationary FK mode, left stick smoothly aims the target reticle
+            game.aim.tx = Math.max(-STRIKER_AIM_MAX_X, Math.min(STRIKER_AIM_MAX_X, game.aim.anchorTX + (dx / 75) * 4.8));
+            game.aim.ty = Math.max(0.2, Math.min(PAD_MAX_Y, game.aim.anchorTY - (dy / 75) * 2.1));
+            applyStrikerAimToShot();
+            updateMiniPadsUI();
+          }
+        }
+      }
+
+      function releaseAnalogMovement() {
+        movePointerId = null;
+        game.dribble.swiping = false;
+        game.dribble.swipeDist = 0;
+        game.aim.canvasDragging = false;
+        if (analogKnob) {
+          analogKnob.style.transform = 'translate(0px, 0px)';
+          analogKnob.classList.remove('burst-active');
+        }
+      }
+
+      analogStickZone.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        sfx.init();
+        if (game.state === 'TITLE' || game.state === 'GAMEOVER') return;
+        movePointerId = e.pointerId;
+        moveFromAnalogWidget = true;
+        const rect = analogStickZone.getBoundingClientRect();
+        moveOriginX = rect.left + rect.width * 0.5;
+        moveOriginY = rect.top + rect.height * 0.5;
+        game.aim.anchorTX = game.aim.tx;
+        game.aim.anchorTY = game.aim.ty;
+        updateAnalogMovement(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (game.state === 'TITLE' || game.state === 'GAMEOVER') return;
+        sfx.init();
+        if (isStrikerCtrl()) {
+          if (movePointerId === null && game.state === 'READY') {
+            movePointerId = e.pointerId;
+            moveFromAnalogWidget = false;
+            moveOriginX = e.clientX;
+            moveOriginY = e.clientY;
+            game.aim.anchorTX = game.aim.tx;
+            game.aim.anchorTY = game.aim.ty;
+            updateAnalogMovement(e.clientX, e.clientY);
+          }
+        } else {
+          movePointerId = e.pointerId;
+          game.glove.swiping = true;
+          game.glove.startSX = e.clientX; game.glove.startSY = e.clientY;
+          game.glove.curSX = e.clientX; game.glove.curSY = e.clientY;
+          game.glove.anchorScreenX = game.glove.screenTX;
+          game.glove.anchorY = game.glove.ty;
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerId === movePointerId) {
+          if (isStrikerCtrl()) {
+            updateAnalogMovement(e.clientX, e.clientY);
+          } else if (game.glove.swiping) {
+            game.glove.curSX = e.clientX; game.glove.curSY = e.clientY;
+            const dx = (e.clientX - game.glove.startSX) / Math.max(140, vw * 0.28);
+            const dy = (e.clientY - game.glove.startSY) / Math.max(110, vh * 0.26);
+            game.glove.screenTX = Math.max(-GOAL_HALF_W - 0.35, Math.min(GOAL_HALF_W + 0.35, game.glove.anchorScreenX + dx * (GOAL_HALF_W * 1.45)));
+            game.glove.ty = Math.max(0.32, Math.min(GOAL_H + 0.15, game.glove.anchorY - dy * 1.95));
+            updateMiniPadsUI();
+          }
+        }
+      });
+
+      function handleMovePointerUp(e) {
+        if (e.pointerId === movePointerId) {
+          releaseAnalogMovement();
+          game.glove.swiping = false;
+        }
+      }
+      window.addEventListener('pointerup', handleMovePointerUp);
+      window.addEventListener('pointercancel', handleMovePointerUp);
+
+      const miniGoalPad = document.getElementById('miniGoalPad');
+      let goalPadPointerId = null;
+      function updateFromGoalPad(e) {
+        const rect = miniGoalPad.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        if (isStrikerCtrl()) {
+          game.aim.tx = (nx - 0.5) * 2 * STRIKER_AIM_MAX_X;
+          game.aim.ty = Math.max(0.18, (1 - ny) * PAD_MAX_Y);
+          if (game.state === 'READY') applyStrikerAimToShot();
+        } else {
+          game.glove.screenTX = (nx - 0.5) * 2 * (GOAL_HALF_W + 0.25);
+          game.glove.ty = Math.max(0.3, (1 - ny) * PAD_MAX_Y);
+        }
+        updateMiniPadsUI();
+      }
+      miniGoalPad.addEventListener('pointerdown', (e) => { e.stopPropagation(); goalPadPointerId = e.pointerId; updateFromGoalPad(e); });
+      window.addEventListener('pointermove', (e) => { if (e.pointerId === goalPadPointerId) updateFromGoalPad(e); });
+      window.addEventListener('pointerup', (e) => { if (e.pointerId === goalPadPointerId) goalPadPointerId = null; });
+
+      const miniPitchPad = document.getElementById('miniPitchPad');
+      let pitchPadPointerId = null;
+      function updateFromPitchPad(e) {
+        const rect = miniPitchPad.getBoundingClientRect();
+        const nx = Math.max(0.04, Math.min(0.96, (e.clientX - rect.left) / rect.width));
+        const nz = Math.max(0.05, Math.min(0.96, (e.clientY - rect.top) / rect.height));
+        const rawX = ((nx - 0.5) / 0.46) * PITCH_HALF_W;
+        const rawZ = nz * PITCH_FULL_Z;
+        const clamped = clampOutsidePA(rawX, rawZ);
+        game.fkSpot.x = clamped.x;
+        game.fkSpot.z = clamped.z;
+        if (game.dribbleEnabled && game.state === 'READY') {
+          game.dribble.x = clamped.x;
+          game.dribble.z = clamped.z;
+          game.dribble.ballX = clamped.x;
+          game.dribble.ballZ = clamped.z - 0.58;
+          game.dribble.defenders = spawnSequentialDefenders(clamped.z);
+        }
+        if (game.state === 'READY' && isStrikerCtrl()) applyStrikerAimToShot();
+        updateMiniPadsUI();
+      }
+      miniPitchPad.addEventListener('pointerdown', (e) => { e.stopPropagation(); pitchPadPointerId = e.pointerId; updateFromPitchPad(e); });
+      window.addEventListener('pointermove', (e) => { if (e.pointerId === pitchPadPointerId) updateFromPitchPad(e); });
+      window.addEventListener('pointerup', (e) => { if (e.pointerId === pitchPadPointerId) pitchPadPointerId = null; });
+
+      // RIGHT-HAND 4-BUTTON eFootball CLUSTER (Independent pointer events so you can press them while running!)
+      function bindSkillButton(btnId, skillName) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          btn.classList.add('pressed');
+          window.triggerSkillMove(skillName);
+        });
+        const clearPress = () => btn.classList.remove('pressed');
+        btn.addEventListener('pointerup', clearPress);
+        btn.addEventListener('pointercancel', clearPress);
+        btn.addEventListener('pointerleave', clearPress);
+      }
+      bindSkillButton('efDoubleTouchBtn', 'DOUBLE_TOUCH');
+      bindSkillButton('efScissorsBtn', 'SCISSORS');
+      bindSkillButton('efRouletteBtn', 'ROULETTE');
+
+      const efShootBtn = document.getElementById('efShootBtn');
+      let shootPointerId = null;
+      let shootStartY = 0;
+      efShootBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        sfx.init();
+        if (game.state !== 'READY') return;
+        shootPointerId = e.pointerId;
+        shootStartY = e.clientY;
+        efShootBtn.classList.add('pressed');
+        game.aim.charging = true;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerId === shootPointerId && game.aim.charging) {
+          const dy = e.clientY - shootStartY;
+          // eFootball style: flick down on shoot button for Controlled Curve (MAX 80km/h), flick up for Rising Shot (MAX 120km/h)
+          if (dy > 24 && !game.aim.controlCurveMode) {
+            window.setSpinPreset('CONTROL_CURVE');
+            triggerEmotion('FOCUS', '🎯 コントロールカーブ (MAX 80km/h)');
+          } else if (dy < -24 && !game.aim.risingMode) {
+            window.setSpinPreset('RISING');
+            triggerEmotion('FOCUS', '🚀 ライジングシュート (MAX 120km/h)');
+          }
+        }
+      });
+      function finishShootPress(e) {
+        if (shootPointerId !== null && (e.pointerId === shootPointerId || !e.pointerId)) {
+          shootPointerId = null;
+          efShootBtn.classList.remove('pressed');
+          if (game.aim.charging) {
+            game.aim.charging = false;
+            launchShot();
+          }
+        }
+      }
+      window.addEventListener('pointerup', finishShootPress);
+      window.addEventListener('pointercancel', finishShootPress);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyQ') window.triggerSkillMove('DOUBLE_TOUCH');
+        else if (e.code === 'KeyE') window.triggerSkillMove('SCISSORS');
+        else if (e.code === 'KeyR') window.triggerSkillMove('ROULETTE');
+        else if (e.code === 'Space' || e.code === 'KeyZ') { e.preventDefault(); window.toggleBulletTime(); }
+        else if (e.code === 'KeyV') window.toggleFirstPerson();
+        else if (e.code === 'Enter' && game.state === 'READY' && isStrikerCtrl()) launchShot();
+      });
+
+      // 13. MAIN ANIMATION LOOP
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
+        lastTime = now;
+        updatePhysics(dt);
+        updateCameraTargets(dt);
+        renderScene();
+        requestAnimationFrame(loop);
+      }
+
+      prepareRound();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
